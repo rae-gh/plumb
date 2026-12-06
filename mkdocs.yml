@@ -1,0 +1,38 @@
+site_name: PLUMB
+site_description: Patterns and outliers in protein geometry, from the PDB to AlphaFold
+site_author: Rachel Alcraft
+site_url: https://rae-gh.github.io/plumb/
+
+repo_name: rae-gh/plumb
+repo_url: https://github.com/rae-gh/plumb
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  palette:
+    primary: brown
+    accent: teal
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Web app:
+      - Using the web app: app.md
+  - Library:
+      - Install: install.md
+      - Using the library: library.md
+  - Development: DEV.md
+
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - toc:
+      permalink: true
+
+plugins:
+  - search

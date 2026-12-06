@@ -1,0 +1,17 @@
+streamlit
+streamlit_extras
+ra-interp
+ruff
+.
+plotly
+biopython
+numpy
+biopython
+leuci-xyz
+pandas
+matplotlib
+seaborn
+scipy
+requests
+urllib3==1.26.6
+pytest
