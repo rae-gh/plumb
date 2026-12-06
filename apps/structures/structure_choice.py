@@ -8,7 +8,7 @@ import pandas as pd
 from shared import config as cfg
 from shared import header as hd
 from shared import state
-from plumb.geo import pdbloader as pl
+from plumb.geom import pdbloader as pl
 
 hd.header("Structure Choice")
 cfg.init()

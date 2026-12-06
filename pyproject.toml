@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plumb-bio"
-version = "0.0.15"
+version = "0.1.0"
 description = "Library to calculate density and potential maps from protein structures, and to calculate geometric properties of protein structures."
 authors = [{ name = "Rachel Alcraft" }]
 license = "GPL-3.0-only"
@@ -16,8 +16,12 @@ dependencies = [
     "numpy",
     "scipy",
     "matplotlib",
+    "seaborn",
     "plotly",
 ]
+
+[project.optional-dependencies]
+density = ["gemmi"]
 
 [project.urls]
 Homepage = "https://github.com/rae-gh/plumb"

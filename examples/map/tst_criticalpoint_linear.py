@@ -6,11 +6,11 @@ import sys
 DATADIR = str(Path(__file__).resolve().parent.parent.parent )+ "/data/"
 CODEDIR = str(Path(__file__).resolve().parent.parent.parent )+ ""
 sys.path.append(CODEDIR)
-from plumb.map import mapsmanager as mman
-from plumb.xyz import vectorthree as v3
-import plumb.map.mapsmanager as mman
-import plumb.map.mapfunctions as mfun
-import plumb.map.mapplothelp as mph
+from plumb.dmap import mapsmanager as mman
+from plumb.vxyz import vectorthree as v3
+import plumb.dmap.mapsmanager as mman
+import plumb.dmap.mapfunctions as mfun
+import plumb.dmap.mapplothelp as mph
 
   # An example laplacian in peptide bonds in 7uly an electron crystallography structure
 ###### Edit the pdb and the atoms ######

@@ -23,7 +23,7 @@ pip check
 ## 3. Check the library is the local one
 
 ```bash
-python -c "import plumb.geo; print(plumb.geo.__file__)"
+python -c "import plumb.geom; print(plumb.geom.__file__)"
 ```
 
 The path must be inside `plumb/src/plumb/geo/` (or, for a non-editable install, the environment's `site-packages/plumb/geo/`), never a `maptial` folder.
@@ -45,6 +45,7 @@ It opens at http://localhost:8501.
 ## 5. Run the tests
 
 ```bash
+pip install pytest
 python -m pytest tests
 ```
 
@@ -57,9 +58,29 @@ mkdocs serve
 
 It opens at http://127.0.0.1:8000 and reloads as you edit `docs/`. On GitHub, the site is rebuilt and published automatically when `docs/` or `mkdocs.yml` changes on `main`.
 
+## 7. Run the app in Docker
+
+This runs the app in a clean container, the same way a server would, so it catches anything your own environment hides. Start Docker Desktop first, then from the `plumb` folder:
+
+```bash
+docker build -t plumb .
+docker run --rm -p 8502:8501 plumb
+```
+
+It opens at http://localhost:8502. Stop it with Ctrl+C.
+
+Docker uses 8502 so it can run alongside a local `streamlit run` on 8501. In `-p 8502:8501`, the first number is the port on your Mac and the second is the port inside the container: change only the first.
+
+- The first build takes a few minutes: on Apple Silicon, Biopython 1.81 is compiled from source.
+- Rebuild after any code change; the image holds a copy of the code, not a link to it.
+- Downloaded structures and uploads live only inside the container and are gone when it stops.
+- `.dockerignore` keeps docs, examples, tests, old pages and locally downloaded structures out of the image.
+
 ## Troubleshooting
 
 - `ModuleNotFoundError: No module named 'plumb'`: the environment is not activated, or the install step was skipped. Run `conda activate plumb` and step 2 again.
 - `ModuleNotFoundError: No module named 'maptial'`: a file still imports the old library name; change it to `plumb`.
 - `requires a different Python`: the environment is not Python 3.12. Create it again as in step 1.
 - Biopython fails to build: install the Xcode command line tools with `xcode-select --install` and run step 2 again.
+- `Cannot connect to the Docker daemon`: Docker Desktop is not running. Start it and try again.
+- `port is already allocated`: something else is using 8502. Stop it, or pick another free port on the left, e.g. `-p 8503:8501`, and open http://localhost:8503.

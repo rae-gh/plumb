@@ -10,8 +10,8 @@ sys.path.append(CODEDIR)
 pdb_code = "6q53"
 plane = "xy"
 ##########################################
-import plumb.map.mapsmanager as mman
-import plumb.map.mapfunctions as mfun
+import plumb.dmap.mapsmanager as mman
+import plumb.dmap.mapfunctions as mfun
 import matplotlib.pyplot as plt
 mman.MapsManager().set_dir(DATADIR)
 ml = mman.MapsManager().get_or_create(pdb_code,file=1,header=1,values=1,)

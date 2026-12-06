@@ -7,8 +7,8 @@ DATADIR = str(Path(__file__).resolve().parent.parent.parent )+ "/data/"
 CODEDIR = str(Path(__file__).resolve().parent.parent.parent )+ ""
 sys.path.append(CODEDIR)
 
-from plumb.geo import pdbloader as pl
-from plumb.map import mapsmanager as mman
+from plumb.geom import pdbloader as pl
+from plumb.dmap import mapsmanager as mman
 
 pdb = "6eex"
 print(pdb,DATADIR)

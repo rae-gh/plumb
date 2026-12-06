@@ -1,6 +1,6 @@
 import requests
 from streamlit import session_state as ss
-from plumb.geo import pdbloader as pl
+from plumb.geom import pdbloader as pl
 
 AF_API = "https://alphafold.ebi.ac.uk/api/prediction/P04637"
 AF_DEFAULT = 6

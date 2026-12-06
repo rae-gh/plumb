@@ -1,6 +1,6 @@
 import streamlit as st
-from plumb.geo import pdbloader as pl
-from plumb.geo import pdbgeometry as pg
+from plumb.geom import pdbloader as pl
+from plumb.geom import pdbgeometry as pg
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objs as go
@@ -18,13 +18,17 @@ def geo_plot(df_geos):
             ax_cols = list(df_geos.columns)
             ax_colsZ = list(df_geos.columns)
             ax_colsZ.insert(0,"Probability density plot")                                                                        
+            meas = [c for c in ax_cols if "info_" + c in ax_cols]
+            x_def = meas[0]
+            y_def = meas[1] if len(meas) > 1 else meas[0]
+            z_def = meas[2] if len(meas) > 2 else "Probability density plot"
             cols = st.columns([1,2,2,2,1])
             with cols[1]:
-                x_ax1 = st.selectbox("x-axis", ax_cols,index=0)
+                x_ax1 = st.selectbox("x-axis", ax_cols,index=ax_cols.index(x_def))
             with cols[2]:
-                y_ax1 = st.selectbox("y-axis",ax_cols,index=1)
+                y_ax1 = st.selectbox("y-axis",ax_cols,index=ax_cols.index(y_def))
             with cols[3]:
-                z_ax1 = st.selectbox("z-axis (hue)",ax_colsZ,index=3)
+                z_ax1 = st.selectbox("z-axis (hue)",ax_colsZ,index=ax_colsZ.index(z_def))
                     
             if st.button("Calculate geo plot"):                    
                 cols = st.columns([1,5,1])                
@@ -34,7 +38,7 @@ def geo_plot(df_geos):
                         fig.update_traces(contours_coloring="fill", contours_showlabels = True)
                     else:                        
                         fig = px.scatter(df_geos, x=x_ax1, y=y_ax1, color=z_ax1,title="",width=500, height=500, opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis)
-                    st.plotly_chart(fig, use_container_width=False)     
+                    st.plotly_chart(fig, width="content")     
                 
 def geo_plot_ramachandran(df_geos):
     from PIL import Image    
@@ -76,7 +80,7 @@ def geo_plot_ramachandran(df_geos):
                             bargap = 0,  hovermode = 'closest',  showlegend = True
                         )  
                         fig.add_layout_image(dict(source=img, xref="x", yref="y", x=0,y=180, xanchor="center", sizex=360, sizey=360, sizing="stretch", opacity=0.35, layer="below"))                                                                                       
-                        st.plotly_chart(fig, use_container_width=False)     
+                        st.plotly_chart(fig, width="content")     
 
 def space_plot(df_atoms):
     cfg.init()
@@ -159,11 +163,11 @@ def space_plot(df_atoms):
                     fig.add_vline(x=rid_val, line_width=0.5, line_dash="dash", line_color="red")
                     fig.update_xaxes(tickangle=45)
                     fig.update_yaxes(tickangle=-15)
-                    st.plotly_chart(fig, use_container_width=False)
+                    st.plotly_chart(fig, width="content")
                 elif dim == "2d":
                     fig = px.scatter(df_use, x=x_ax1, y=y_ax1, color=h_ax1,title="",width=500, height=500, 
                                      opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis)                        
-                    st.plotly_chart(fig, use_container_width=False)
+                    st.plotly_chart(fig, width="content")
                 else:
                     # Check if the hue column is categorical or numeric
                     if df_use[h_ax1].dtype == 'object' or df_use[h_ax1].dtype.name == 'category':
@@ -177,7 +181,7 @@ def space_plot(df_atoms):
                             width=500, height=500, opacity=0.5,
                             color_continuous_scale="Sunset_r")
                     fig.update_traces(marker=dict(size=5,line=dict(width=0,color='silver')),selector=dict(mode='markers'))
-                    st.plotly_chart(fig, use_container_width=False)
+                    st.plotly_chart(fig, width="content")
 
 def contact_plot(df_geo):
     print("DEBUG 1")
@@ -185,7 +189,7 @@ def contact_plot(df_geo):
     if df_geo is not None and len(df_geo.index) > 0:
         st.write("### (3/3) Visualisation")
         cols = df_geo.columns
-        geo = df_geo.columns[0]
+        geo = [c[5:] for c in cols if c.startswith("info_")][0]
         # we want to rename all columns so that the val_key is replaced with "contact"
         for col in cols:            
             df_geo = df_geo.rename(columns={col:col.replace(geo,"geo")})
@@ -226,7 +230,7 @@ def contact_plot(df_geo):
                 fig.update_yaxes(range=(min(df_geo["rid"]),max(df_geo["rid"])),
                                  scaleanchor="x",
                                  scaleratio=1)                       
-                st.plotly_chart(fig, use_container_width=False)
+                st.plotly_chart(fig, width="content")
 
 # taken from 18.3. STRUCTURE QUALITY AND TARGET PARAMETERS
 # Table 18.3.2.3. Bond lengths (  ̊ A) and angles (°) of peptide backbone fragments
@@ -277,7 +281,7 @@ def val_plot(df_geos,geo):
                                 
                                 fig.update_annotations(font=dict(color="black"))
                                 fig.update_traces(marker=dict(line=dict(width=0.2,color='white')))                                                         
-                                st.plotly_chart(fig, use_container_width=True)
+                                st.plotly_chart(fig, width="stretch")
 
                 
                 for pdb in pdbs:            
@@ -305,7 +309,7 @@ def val_plot(df_geos,geo):
                             #    fig.update_traces(xbins=dict(size=0.0025))
                             #else:
                             #    fig.update_traces(xbins=dict(size=0.5))
-                            st.plotly_chart(fig, use_container_width=True)
+                            st.plotly_chart(fig, width="stretch")
 
                                 
                     

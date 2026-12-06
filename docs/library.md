@@ -6,8 +6,8 @@ The web app is built on the same library, so anything the app calculates can be 
 
 ```python
 import os
-from plumb.geo import pdbloader as pl
-from plumb.geo import pdbgeometry as pg
+from plumb.geom import pdbloader as pl
+from plumb.geom import pdbgeometry as pg
 
 DATADIR = "data/"
 os.makedirs(DATADIR, exist_ok=True)

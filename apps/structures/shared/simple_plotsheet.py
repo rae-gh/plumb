@@ -1,6 +1,6 @@
 import streamlit as st
-from plumb.geo import pdbloader as pl
-from plumb.geo import pdbgeometry as pg
+from plumb.geom import pdbloader as pl
+from plumb.geom import pdbgeometry as pg
 import pandas as pd
 import plotly.express as px
 from shared import config as cfg

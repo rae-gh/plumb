@@ -1,0 +1,15 @@
+.git
+.github
+.devcontainer
+**/__pycache__
+**/.DS_Store
+*.egg-info
+build
+dist
+site
+docs
+examples
+tests
+apps/structures/pages_in_prep
+apps/structures/todo
+apps/structures/data/*

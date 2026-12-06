@@ -9,7 +9,6 @@ cfg.init()
 home = st.Page("Home.py", title="Home", default=True)
 choice = st.Page("structure_choice.py", title="Structure Choice", url_path="Structure_Choice")
 analysis = [
-    st.Page("pagesx/1_Structure_Search.py", title="Structure Search", url_path="Structure_Search"),
     st.Page("pagesx/2_Correlation.py", title="Correlation", url_path="Correlation"),
     st.Page("pagesx/3_Contact Map.py", title="Contact Map", url_path="Contact_Map"),
     st.Page("pagesx/4_3d Space.py", title="3d Space", url_path="3d_Space"),
@@ -36,13 +35,13 @@ with st.sidebar:
         if ss.editing:
             st.text_area("Chosen structures", key="structure_text", label_visibility="collapsed", height=250, placeholder="1ycs\n4rek\nAF-P04637-F1")
             st.caption("One per line. AlphaFold models without a version get the latest.")
-            st.button("Save", on_click=state.edit_save, type="primary", use_container_width=True)
-            st.button("Cancel", on_click=state.edit_cancel, use_container_width=True)
+            st.button("Save", on_click=state.edit_save, type="primary", width="stretch")
+            st.button("Cancel", on_click=state.edit_cancel, width="stretch")
         else:
             for s in ss.ls_structures:
                 st.caption(s)
-            st.button("Edit", on_click=state.edit_start, use_container_width=True)
-            if st.button("Search", use_container_width=True):
+            st.button("Edit", on_click=state.edit_start, width="stretch")
+            if st.button("Search", width="stretch"):
                 st.switch_page(choice)
     thin_line()
     if len(analysis) > 0:
