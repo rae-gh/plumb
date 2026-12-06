@@ -1,10 +1,12 @@
 import streamlit as st
+from shared import header as hd
 
 st.set_page_config(
         page_title="prometry",
         page_icon="app/static/plot.png",
         layout="wide",
 )
+hd.header()
 
 st.header("Prometry - Citing this work")
 

@@ -1,4 +1,5 @@
 import streamlit as st
+from shared import header as hd
 import shared.simple_plotsheet as shared_plot
 import shared.structure_explorer as se
 import shared.dataframe_maker as dm
@@ -11,6 +12,7 @@ st.set_page_config(
         page_icon="app/static/plot.png",
         layout="wide",
 )
+hd.header()
 
 st.header("Prometry - Contact Maps")
 st.caption("""

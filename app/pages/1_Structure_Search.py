@@ -1,4 +1,5 @@
 import streamlit as st
+from shared import header as hd
 import requests
 import pandas as pd
 
@@ -9,6 +10,7 @@ st.set_page_config(
         page_icon="app/static/plot.png",
         layout="wide",
 )
+hd.header()
 
 
 

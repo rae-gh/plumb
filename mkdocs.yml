@@ -10,9 +10,10 @@ edit_uri: edit/main/docs/
 theme:
   name: material
   palette:
-    primary: brown
-    accent: teal
+    primary: custom
+    accent: custom
   features:
+    - navigation.tabs
     - navigation.sections
     - navigation.top
     - search.highlight
@@ -26,6 +27,10 @@ nav:
       - Install: install.md
       - Using the library: library.md
   - Development: DEV.md
+  - Open the app: https://plumb-bio.streamlit.app
+
+extra_css:
+  - stylesheets/extra.css
 
 markdown_extensions:
   - admonition

@@ -1,13 +1,15 @@
 import streamlit as st
 from PIL import Image
 from shared import config as cfg
+from shared import header as hd
 
 st.set_page_config(
         page_title="prometry",
         page_icon="app/static/brca2.png",
         layout="wide",
     )
-   
+hd.header()
+
 st.header("PROMETRY")
 st.write("#### A library to calculate geometric parameters of protein structures and perform criteria search.")
 
