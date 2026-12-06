@@ -10,8 +10,8 @@ st.set_page_config(
 hd.header("How to cite and references")
 
 st.write("### How to cite PLUMB")
-st.write("PLUMB was previously released as PROMETRY. Until the paper is published, please cite:")
-st.caption("Alcraft, R., & Williams, M. A. (2023). PROMETRY: A library to calculate geometric parameters of protein structures and perform criteria search. (Version 0.1.0) [Computer software]. https://doi.org/10.5281/zenodo.10251232")
+st.write("Until the paper is published, please cite:")
+st.caption("Alcraft, R., & Williams, M. A. (2026). PLUMB: A library to calculate geometric parameters of protein structures and perform criteria search. (Version 0.1.0) [Computer software]. https://doi.org/10.5281/zenodo.10251232")
 
 st.write("### References")
 st.write("#### Data resources")
@@ -35,7 +35,15 @@ st.write("""
 st.write("#### Methods and quotations")
 st.write("""
 - Engh, R. A., & Huber, R. (2006). Structure quality and target parameters. In International Tables for Crystallography, Volume F, chapter 18.3.
+- Lovell, S. C., Davis, I. W., Arendall, W. B., de Bakker, P. I. W., Word, J. M., Prisant, M. G., Richardson, J. S., & Richardson, D. C. (2003). Structure validation by Cα geometry: ϕ,ψ and Cβ deviation. Proteins: Structure, Function, and Bioinformatics, 50(3), 437-450. https://doi.org/10.1002/prot.10286
 - Crick, F. H. C., & Kendrew, J. C. (1957). X-ray analysis and protein structure. Advances in Protein Chemistry, 12, 133-214.
 - Jumper, J., et al. (2021). Highly accurate protein structure prediction with AlphaFold. Nature, 596(7873), 583-589. https://doi.org/10.1038/s41586-021-03819-2
 - Bittrich, S., Schroeder, M., & Labudde, D. (2019). StructureDistiller: Structural relevance scoring identifies the most informative entries of a contact map. Scientific Reports, 9, 18517. https://doi.org/10.1038/s41598-019-55047-4
+""")
+
+st.write("#### The BRCA1 example on the Home page")
+st.write("""
+- Brzovic, P. S., Rajagopal, P., Hoyt, D. W., King, M.-C., & Klevit, R. E. (2001). Structure of a BRCA1-BARD1 heterodimeric RING-RING complex. Nature Structural Biology, 8, 833-837. https://doi.org/10.1038/nsb1001-833. The RING domain, PDB 1JM7.
+- Williams, R. S., Green, R., & Glover, J. N. M. (2001). Crystal structure of the BRCT repeat region from the breast cancer-associated protein BRCA1. Nature Structural Biology, 8, 838-842. https://doi.org/10.1038/nsb1001-838. The BRCT repeats, PDB 1JNX.
+- Mark, W.-Y., et al. (2005). Characterization of segments from the central region of BRCA1: an intrinsically disordered scaffold for multiple protein-protein interactions? Journal of Molecular Biology, 345, 275-287. https://doi.org/10.1016/j.jmb.2004.10.045. The disordered central region.
 """)

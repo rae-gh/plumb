@@ -15,6 +15,21 @@ import pandas as pd
 from . import geocalculator as calc
 from plumb.vxyz import vectorthree as v3
 
+SHORTHANDS = {
+    "phi": "C-1:N:CA:C",
+    "psi": "N:CA:C:N+1",
+    "omega": "CA:C:N+1:CA+1",
+    "tau": "N:CA:C",
+}
+
+
+def shorthand_name(geo):
+    return geo.lower() if geo.lower() in SHORTHANDS else geo
+
+
+def expand_shorthand(geo):
+    return SHORTHANDS.get(geo.lower(), geo)
+
 
 class GeometryMaker:
     def __init__(self,pobjs,log=0,exc_hetatm=True):
@@ -33,6 +48,8 @@ class GeometryMaker:
         #:param geos: A list of geometric measures to calculate in the format 2,3 or 4 atoms for distance, angle or dihedral, e.g. 'N:CA', 'N:CA:C', or 'N:CA:C:N+1'
         #:param hues:A list of hues hat will associate with the geoemtric values, can be bfactor, amino acid (aa), residue number (rid) etc see docs
         #:returns: the pandas dataframe with a r per geoemtric calculation per residue wh columns of geoemtric measures and hues
+        names = [shorthand_name(g) for g in geos]
+        geos = [expand_shorthand(g) for g in geos]
         vals = []
         hues=['pdb_code','resolution','aa','chain','rid']#,'rid2','rid3','rid4']
         if plumb.USE_DSSP:
@@ -192,6 +209,7 @@ class GeometryMaker:
 
                     ridx += 1
 
+        geos = names
         geos2 = []
         for geo in geos:
             geos2.append(geo)

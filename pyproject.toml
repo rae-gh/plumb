@@ -5,7 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "plumb-bio"
 version = "0.1.0"
-description = "Library to calculate density and potential maps from protein structures, and to calculate geometric properties of protein structures."
+description = "Patterns and outliers in protein geometry, from the PDB to AlphaFold."
+readme = "README.md"
 authors = [{ name = "Rachel Alcraft" }]
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]

@@ -1,17 +1,16 @@
 # Using the web app
 
-Open [plumb-bio.streamlit.app](https://plumb-bio.streamlit.app). No login or installation is needed.
+Open [plumb-3wcb.onrender.com](https://plumb-3wcb.onrender.com). No login or installation is needed.
 
 ## Pages
 
 | Page | What it does |
 |---|---|
 | Structure Choice | Choose the structures to analyse: search by gene, search the PDB, or upload your own |
-| Correlation | Plot any geometric measure against any other |
-| Contact Map | Distances between atoms across a structure |
-| 3d Space | Atoms in 3D, coloured by B-factor or pLDDT |
 | Validation | Compare geometry with Engh and Huber ideal values |
-| Criteria | Find the residues that meet a condition you define |
+| Correlations | Plot any geometric measure against any other; measures can be typed, picked, built by clicking atoms, or found by a search |
+| Atom Map | Every atom of a structure in 3D, coloured by B-factor (pLDDT for AlphaFold models), amino acid, element and more |
+| Contact Map | Every pair of atoms within a distance: residue contacts, hydrogen-bond networks, metal sites; as a map or a plot |
 | Citations | References for PLUMB and the data and services it uses |
 | Help | Privacy, the query grammar, with examples |
 
@@ -38,7 +37,18 @@ Two, three or four atoms give a distance, angle or dihedral:
 | `C-1:N:CA:C` | phi dihedral (`-1` is the previous residue) |
 | `N:CA:C:N+1` | psi dihedral (`+1` is the next residue) |
 
-The full grammar is on the app's Help page.
+Common measures also have shorthands, in any case. The column and plot axis then take the shorthand name.
+
+| Shorthand | Measure |
+|---|---|
+| `phi` | `C-1:N:CA:C` |
+| `psi` | `N:CA:C:N+1` |
+| `omega` | `CA:C:N+1:CA+1` |
+| `tau` | `N:CA:C` |
+
+On Correlations, click a shorthand to add it, or build a measure by clicking atoms.
+
+The full grammar, with searches and criteria, is in [Measures, searches and criteria](criteria.md).
 
 ## Reading the results
 

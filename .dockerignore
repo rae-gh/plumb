@@ -10,6 +10,4 @@ site
 docs
 examples
 tests
-apps/structures/pages_in_prep
-apps/structures/todo
 apps/structures/data/*

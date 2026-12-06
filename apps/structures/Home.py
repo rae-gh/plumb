@@ -1,72 +1,55 @@
 import streamlit as st
-from PIL import Image
 from shared import config as cfg
 from shared import header as hd
 
-st.set_page_config(
-        page_title="PLUMB",
-        page_icon=cfg.STATIC + "plumcrop.png",
-        layout="wide",
-    )
+st.set_page_config(page_title="PLUMB", page_icon=cfg.STATIC + "plumcrop.png", layout="wide")
 hd.header()
-
-
 cfg.init()
 
-if 'pdbs' not in st.session_state:
-    st.session_state['pdbs'] = ""
-if 'geos' not in st.session_state:
-    st.session_state['geos'] = ""
+# STREAMLIT LAYOUT ###################################
+st.write("""**PLUMB** explores the geometry of protein structures: 
+bond lengths, angles, dihedrals and contacts. You can find structures based on: gene; 
+resolution/method; enter your favourite structures; or upload your own.""")
+top_box = st.container()
+about_box = st.container()
+footer = st.container()
+######################################################
 
+# INTRO ##############################################
+with top_box:
+    cols = st.columns([2, 4])
+    with cols[0]:
+        st.image(cfg.STATIC + "brca1.png", width="stretch")
+        st.caption("BRCA1 (AlphaFold model AF-P38398-F1, coloured by pLDDT): gold marks the confident RING domain, BRCT repeats and a short coiled coil, purple the disordered regions between them. Made in PLUMB's Atom Map; references on the [Citations](/Cite) page.")
+    with cols[1]:
+        st.write("""
+**Structures**
+- Search by gene for experimental structures and AlphaFold models.
+- Search the PDB by method and resolution.
+- Upload your own PDB or mmCIF files: unpublished structures, your own predictions or designed proteins. Uploads stay in memory for your session only and are never saved or shared.
 
+**Explore them**
+- **Validation:** Ramachandran plots, and bond lengths and angles against Engh & Huber ideals.
+- **Correlations:** plot any measure against any other, typed (phi, psi, N:O ...), built by clicking atoms on a tripeptide, or found by a search such as the nearest O at hydrogen-bonding distance.
+- **Atom Map:**  atoms in space, coloured by B-factor, pLDDT or amino acid.
+- **Contact Map:** every pair of atoms within a distance: which residues sit close to which, hydrogen-bond networks, or the atoms holding a metal.
 
-if 'code_df' not in st.session_state:
-    st.session_state['code_df'] = ""
-    st.session_state['code_df2'] = ""
-if 'data' not in st.session_state:
-    st.session_state['data'] = None
+Every plot and table can be downloaded. PLUMB is free, open source and needs no login.
 
+""")
 
-cols = st.columns([1,3])
-with cols[0]:
-    image = Image.open(cfg.STATIC + "brca2.png")
-    st.image(image, caption='AlphaFold 3d structure plotted against pLDDT')
-with cols[1]:
-    st.write("""                               
-         
-         
-         **PLUMB** is a python library to calculate the geometric parameters of protein structures.                    
-         
-         This website gives a brief demonstration of some of the ways that PLUMB can be used.
-         As a publicly hosted web application this does not include time and memory-intense uses such as
-          generating and using the data in machine learning applications, although the dataframes and contact maps would be very suitable for such applications.
+# ABOUT ##############################################
+with about_box:
+    st.write("---")
+    st.write("""
+For scripting and large-scale work, the same calculations are available as a Python library: `pip install plumb-bio`.
+The source code for the library and this application is at [github.com/rae-gh/plumb](https://github.com/rae-gh/plumb).
 
-         Rather, this application guides you through the assorted variety of uses. It is intended to spark links and inspiration for your own ideas.
-                  
-         You can also make use of this website directly to create all your data - all the plots and dataframes are downloadable.
-    """)
-    
-st.write("""                      
-         
-         **PLUMB** has a defined geometric-search language described in the [help pages](/Help). 
-         It can find distances, angles or dihedrals by describing 2,3 or 4 atoms respectively using the standard atom names for proteins.
-         The 20 standard amino acids and their atoms can be [viewed here](https://www.imgt.org/IMGTeducation/Aide-memoire/_UK/aminoacids/formuleAA/).
+If you use anything from PLUMB (data, plots, code or ideas), please follow the guidance on the [Citations](/Cite) page.
+Please raise requests or problems as a [GitHub issue](https://github.com/rae-gh/plumb/issues).
+""")
 
-         Additionally criteria can be described to expand or decrease the search space such as distance criteria and amino acid restrictions. 
-         This means the library can create dataframes for uses as diverse as contact maps, nearest neighbours, possible hydrogen bonds or a simple correlation such as the Ramachandran plot.
-                  
-         The source code for the library and this application is made freely available at:  
-         - [source code](https://github.com/rae-gh/plumb)
-
-         If you make use of anything from this application (dataframe data, plots, python code, scientific ideas...)
-         please follow the guidance on the [Cite](/Cite) page.                     
-                 
-         Please raise any requests or problems as a [github issue](https://github.com/rae-gh/plumb/issues)
-                     
-         ---  
-                 
-        """)
-
-#st.caption(" This site is distributed by continuous deployment from the main branch of the [github repo](https://github.com/RachelAlcraft/prometry)")
-st.caption("This application has been developed by [Rachel Alcraft](mailto:rachelalcraft@gmail.com) as part of a PhD at Birkbeck, University of London &copy; Rachel Alcraft (2023-2026). Supervisor Dr. Mark A. Williams.")
-st.caption("PLUMB is free and open source under the GNU General Public License v3.0 (GPL-3.0), with no login required.")
+# FOOTER #############################################
+footer.write("---")
+footer.caption("Developed by [Rachel Alcraft](mailto:rachelalcraft@gmail.com) at Birkbeck College, University of London &copy; Rachel Alcraft (2023-2026). Supervisor Dr. Mark A. Williams.")
+footer.caption("PLUMB is free and open source under the GNU General Public License v3.0 (GPL-3.0), with no login required.")

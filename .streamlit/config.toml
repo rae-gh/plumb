@@ -11,6 +11,7 @@ secondaryBackgroundColor = "#f1edf2ff"
 
 # Text - near-black (unchanged)
 textColor = "#12021aff"
+linkColor = "DarkSeaGreen"
 
 # Borders - soft grey (was #82c4a3ff mint)
 borderColor = "#d9d4dcff"

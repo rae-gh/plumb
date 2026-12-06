@@ -3,7 +3,7 @@ FROM python:3.12-slim
 WORKDIR /app
 
 # Compiler only while installing: biopython 1.81 has no Python 3.12 wheel for ARM (e.g. Apple Silicon)
-COPY pyproject.toml requirements.txt LICENSE ./
+COPY pyproject.toml requirements.txt LICENSE README.md ./
 COPY src ./src
 RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential \

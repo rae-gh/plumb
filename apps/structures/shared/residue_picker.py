@@ -2,6 +2,7 @@ import streamlit as st
 from streamlit import session_state as ss
 import plotly.graph_objects as go
 from shared.aa_layout import AA_LAYOUT
+from plumb.geom.pdbgeometry import SHORTHANDS
 
 PLUM = "#7a3a7a"
 GREY = "#a89fae"
@@ -29,6 +30,13 @@ NAMES = {
     "CA:C:N+1:CA+1": "omega",
     "CA-1:C-1:N:CA": "omega (previous peptide)",
     "N:N+1": "N to next N",
+}
+SHORT_OF = {v: k for k, v in SHORTHANDS.items()}
+SHORT_HELP = {
+    "phi": "Phi, the backbone dihedral about N-CA",
+    "psi": "Psi, the backbone dihedral about CA-C",
+    "omega": "Omega, the peptide bond dihedral to the next residue",
+    "tau": "Tau, the backbone angle at CA",
 }
 KINDS = {1: "pick another atom", 2: "distance", 3: "angle", 4: "dihedral"}
 
@@ -159,10 +167,10 @@ def figure(aas):
 
 def picker(on_add):
     init()
-    cols = st.columns([1, 1, 1, 1])
+    cols = st.columns(4)
     for c, o in zip(cols[:3], OFFSETS):
         c.selectbox(f"Residue {RES_NAMES[o]}", AAS, key=f"pick_aa_{o}", on_change=clear)
-    cols[3].checkbox("Only these amino acids", key="pick_only", help="Restrict the measure to residues with these amino acids")
+    cols[0].checkbox("Only these amino acids", key="pick_only", help="Restrict the measure to residues with these amino acids")
     key = f"picker_{ss.picker_version}"
     cols = st.columns([3, 1])
     with cols[0]:
@@ -178,6 +186,8 @@ def picker(on_add):
         else:
             if ss.pick_only:
                 m, missing = restricted()
+            else:
+                m = SHORT_OF.get(m, m)
             st.code(m, language=None)
             name = NAMES.get(measure(), "")
             st.caption(KINDS[n] + (f": {name}" if name else ""))

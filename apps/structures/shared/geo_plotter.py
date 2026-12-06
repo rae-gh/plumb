@@ -8,84 +8,133 @@ from shared import config as cfg
 import numpy as np
 import math
 
+AAS = ["ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", "HIS", "ILE",
+       "LEU", "LYS", "MET", "PHE", "PRO", "SER", "THR", "TRP", "TYR", "VAL"]
+AA_COLOURS = dict(zip(AAS, px.colors.qualitative.Dark24))
 
 
-def geo_plot(df_geos):
+def col_label(col):
+    if col == "bfactor":
+        return f"{col} (B-factor, pLDDT for AlphaFold)"
+    if col.startswith("bf_"):
+        return f"{col} (average B-factor, pLDDT for AlphaFold)"
+    if col.startswith("occ_"):
+        return f"{col} (average occupancy)"
+    return col
+
+
+def plot_cols(df):
+    # info_ columns are text describing the atoms matched, not something to plot
+    return [c for c in df.columns if not c.startswith("info_")]
+
+
+def aa_colours(df, hue):
+    # the same colour for each amino acid in every plot, in alphabetical order;
+    # other text hues, e.g. pdb_code, get well separated colours, fixed by sorted value
+    if hue != "aa":
+        if hue not in df.columns or pd.api.types.is_numeric_dtype(df[hue]):
+            return {}
+        order = sorted(set(df[hue].astype(str)))
+        pal = px.colors.qualitative.Dark24
+        return dict(color_discrete_map={v: pal[i % len(pal)] for i, v in enumerate(order)}, category_orders={hue: order})
+    order = AAS + sorted(set(df["aa"]) - set(AAS))
+    return dict(color_discrete_map=AA_COLOURS, category_orders={"aa": order})
+
+
+
+def geo_plot(df_geos, headings=True, button=True):
     cfg.init()
     if df_geos is not None:        
         if len(df_geos.index) > 0:
-            st.write("### (3/3) Visualisation")
-            ax_cols = list(df_geos.columns)
-            ax_colsZ = list(df_geos.columns)
-            ax_colsZ.insert(0,"Probability density plot")                                                                        
-            meas = [c for c in ax_cols if "info_" + c in ax_cols]
+            if headings:
+                st.write("### (3/3) Visualisation")
+            ax_cols = plot_cols(df_geos)
+            ax_colsZ = plot_cols(df_geos)
+            ax_colsZ.insert(0,"Probability density plot")
+            meas = [c for c in ax_cols if "info_" + c in df_geos.columns]
             x_def = meas[0]
-            y_def = meas[1] if len(meas) > 1 else meas[0]
+            y_def = meas[1] if len(meas) > 1 else "rid"
             z_def = meas[2] if len(meas) > 2 else "Probability density plot"
             cols = st.columns([1,2,2,2,1])
             with cols[1]:
-                x_ax1 = st.selectbox("x-axis", ax_cols,index=ax_cols.index(x_def))
+                x_ax1 = st.selectbox("x-axis", ax_cols,index=ax_cols.index(x_def), format_func=col_label)
             with cols[2]:
-                y_ax1 = st.selectbox("y-axis",ax_cols,index=ax_cols.index(y_def))
+                y_ax1 = st.selectbox("y-axis",ax_cols,index=ax_cols.index(y_def), format_func=col_label)
             with cols[3]:
-                z_ax1 = st.selectbox("z-axis (hue)",ax_colsZ,index=ax_colsZ.index(z_def))
+                z_ax1 = st.selectbox("z-axis (hue)",ax_colsZ,index=ax_colsZ.index(z_def), format_func=col_label)
                     
-            if st.button("Calculate geo plot"):                    
+            if not button or st.button("Calculate geo plot"):                    
                 cols = st.columns([1,5,1])                
                 with cols[1]:                                                                    
                     if z_ax1 == "Probability density plot":
                         fig = px.density_contour(df_geos, x=x_ax1, y=y_ax1, title="",width=500, height=500)
                         fig.update_traces(contours_coloring="fill", contours_showlabels = True)
                     else:                        
-                        fig = px.scatter(df_geos, x=x_ax1, y=y_ax1, color=z_ax1,title="",width=500, height=500, opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis)
+                        fig = px.scatter(df_geos, x=x_ax1, y=y_ax1, color=z_ax1, **aa_colours(df_geos, z_ax1), title="",width=500, height=500, opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis)
                     st.plotly_chart(fig, width="content")     
                 
-def geo_plot_ramachandran(df_geos):
-    from PIL import Image    
-    img1 = Image.open(cfg.STATIC + "rama_all.png")
-    img2 = Image.open(cfg.STATIC + "rama_pro.png")
-    img3 = Image.open(cfg.STATIC + "rama_gly.png")
-    if df_geos is not None:        
-        if len(df_geos.index) > 0:
-            st.write("### Overlay Ramachandran")            
-            ax_colsZ = list(df_geos.columns)[2:7] + ["bf_C-1:N:CA:C","bf_N:CA:C:N+1"]
-            x_ax1 = "C-1:N:CA:C"
-            y_ax1 = "N:CA:C:N+1"
-            cols = st.columns([1,2,5])
-            with cols[0]:
-                st.write("hue:")
-            with cols[1]:
-                z_ax1 = st.selectbox("z-axis (hue)",ax_colsZ,index=2,label_visibility="collapsed")
-                    
-            horizontal = st.checkbox("Horizontal layout",value=True)
-            if st.button("Calculate geo plot"):                    
-                if horizontal:
-                    cols = st.columns([1,7,7,7,1])
-                else:
-                    cols = st.columns([1,9,1])                                                
-                plots_obj = []
-                plots_obj.append((1,"exc PRO&GLY",img1,df_geos[df_geos.aa != "PRO"][df_geos.aa != "GLY"]))
-                plots_obj.append((2,", PRO",img2,df_geos[df_geos.aa == "PRO"]))
-                plots_obj.append((3,", GLY",img3,df_geos[df_geos.aa == "GLY"]))
-                for col,aa,img,df in plots_obj:
-                    mycol = cols[1]
-                    if horizontal:
-                        mycol = cols[col]
-                    with mycol:                      
-                        fig = px.scatter(df, x=x_ax1, y=y_ax1, color=z_ax1,title="", opacity=0.6,color_continuous_scale="temps")
-                        fig.update_layout(title=f"Ramachandran {aa} ({len(df.index)})",autosize = False,
-                            xaxis = dict(zeroline = False, domain = [0,0.85],showgrid = False,range=[-180,180]),
-                            yaxis = dict(zeroline = False, domain = [0,0.85],showgrid = False,range=[-180,180]),                        
-                            height = 500, width = 500,  
-                            bargap = 0,  hovermode = 'closest',  showlegend = True
-                        )  
-                        fig.add_layout_image(dict(source=img, xref="x", yref="y", x=0,y=180, xanchor="center", sizex=360, sizey=360, sizing="stretch", opacity=0.35, layer="below"))                                                                                       
-                        st.plotly_chart(fig, width="content")     
+def rama_fig(df, title, hue, img, df_all):
+    fig = px.scatter(df, x="C-1:N:CA:C", y="N:CA:C:N+1", color=hue, **aa_colours(df_all, hue), title="", opacity=0.6, color_continuous_scale="temps")
+    fig.update_layout(title=title, autosize=False,
+        xaxis=dict(zeroline=False, domain=[0, 0.85], showgrid=False, range=[-180, 180]),
+        yaxis=dict(zeroline=False, domain=[0, 0.85], showgrid=False, range=[-180, 180]),
+        height=500, width=500, bargap=0, hovermode="closest", showlegend=True)
+    fig.add_layout_image(dict(source=img, xref="x", yref="y", x=0, y=180, xanchor="center", sizex=360, sizey=360, sizing="stretch", opacity=0.35, layer="below"))
+    return fig
 
-def space_plot(df_atoms):
+
+def rama_panels(df):
+    return [
+        ("Excluding PRO and GLY", "rama_all.png", df[(df.aa != "PRO") & (df.aa != "GLY")]),
+        ("PRO", "rama_pro.png", df[df.aa == "PRO"]),
+        ("GLY", "rama_gly.png", df[df.aa == "GLY"]),
+    ]
+
+
+def geo_plot_ramachandran(df_geos, headings=True, button=True):
+    from PIL import Image
+    imgs = {f: Image.open(cfg.STATIC + f) for f in ["rama_all.png", "rama_pro.png", "rama_gly.png"]}
+    if df_geos is None or len(df_geos.index) == 0:
+        return
+    if headings:
+        st.write("### Overlay Ramachandran")
+    ax_colsZ = [c for c in ["aa","pdb_code","resolution","chain","rid","bf_C-1:N:CA:C","bf_N:CA:C:N+1"] if c in df_geos.columns]
+    pdbs = sorted(set(df_geos["pdb_code"]))
+    sets = [("All structures", df_geos)] if len(pdbs) > 1 else []
+    sets += [(pdb, df_geos[df_geos.pdb_code == pdb]) for pdb in pdbs]
+    cols = st.columns([1,2,2,3])
+    with cols[0]:
+        st.write("hue:")
+    with cols[1]:
+        hue = st.selectbox("z-axis (hue)", ax_colsZ, index=0, label_visibility="collapsed", format_func=col_label)
+    with cols[2]:
+        horizontal = st.checkbox("Horizontal layout", value=True)
+    if not horizontal and len(sets) > 1:
+        with cols[3]:
+            name = st.selectbox("Structures", [n for n, d in sets], label_visibility="collapsed")
+        sets = [(n, d) for n, d in sets if n == name]
+    if not button or st.button("Calculate geo plot"):
+        if horizontal:
+            cols = st.columns([1,7,7,7,1])
+            for i, (panel, f, d) in enumerate(rama_panels(df_geos)):
+                cols[i + 1].write(f"**{panel}**")
+            for name, df in sets:
+                for i, (panel, f, d) in enumerate(rama_panels(df)):
+                    with cols[i + 1]:
+                        st.plotly_chart(rama_fig(d, f"{name} ({len(d.index)})", hue, imgs[f], df_geos), width="content")
+        else:
+            cols = st.columns([1,9,1])
+            name, df = sets[0]
+            with cols[1]:
+                for panel, f, d in rama_panels(df):
+                    st.plotly_chart(rama_fig(d, f"{panel}, {name} ({len(d.index)})", hue, imgs[f], df_geos), width="content")
+
+
+def space_plot(df_atoms, headings=True, button=True):
     cfg.init()
     if df_atoms is not None and len(df_atoms.index) > 0:
-        st.write("### (3/3) Visualisation")
+        if headings:
+            st.write("### (3/3) Visualisation")
         ax_cols = list(["x","y","z"])
         ax_colsZ = list(df_atoms.columns)
 
@@ -123,13 +172,13 @@ def space_plot(df_atoms):
             #else:
             x_ax1,y_ax1,z_ax1 = "x","y","z"
             with cols[1]:
-                h_ax1 = st.selectbox("hue",ax_colsZ,index=0)
+                h_ax1 = st.selectbox("hue",ax_colsZ,index=ax_colsZ.index("bfactor") if "bfactor" in ax_colsZ else 0, format_func=col_label)
                 
         df_use = df_atoms
         df_use = df_use.reset_index()
         if pdb != "all":
             df_use = df_atoms[df_atoms['pdb_code'] == pdb]
-        if st.button("Calculate geo plot"):                    
+        if not button or st.button("Calculate geo plot"):                    
             cols = st.columns([1,5,1])
             with cols[1]:                
                 if dim == "1d":
@@ -165,72 +214,74 @@ def space_plot(df_atoms):
                     fig.update_yaxes(tickangle=-15)
                     st.plotly_chart(fig, width="content")
                 elif dim == "2d":
-                    fig = px.scatter(df_use, x=x_ax1, y=y_ax1, color=h_ax1,title="",width=500, height=500, 
+                    fig = px.scatter(df_use, x=x_ax1, y=y_ax1, color=h_ax1, **aa_colours(df_use, h_ax1), title="",width=500, height=500, 
                                      opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis)                        
                     st.plotly_chart(fig, width="content")
                 else:
                     # Check if the hue column is categorical or numeric
-                    if df_use[h_ax1].dtype == 'object' or df_use[h_ax1].dtype.name == 'category':
+                    if not pd.api.types.is_numeric_dtype(df_use[h_ax1]):
                         # Use discrete colors for categorical data
-                        fig = px.scatter_3d(df_use, x=x_ax1, y=y_ax1, z=z_ax1, color=h_ax1,title="",
-                            width=500, height=500, opacity=0.5,
-                            color_discrete_sequence=px.colors.qualitative.Plotly)
+                        fig = px.scatter_3d(df_use, x=x_ax1, y=y_ax1, z=z_ax1, color=h_ax1, **aa_colours(df_use, h_ax1), title="",
+                            width=500, height=500, opacity=0.5)
                     else:
                         # Use continuous color scale for numeric data
                         fig = px.scatter_3d(df_use, x=x_ax1, y=y_ax1, z=z_ax1, color=h_ax1,title="",
                             width=500, height=500, opacity=0.5,
                             color_continuous_scale="Sunset_r")
-                    fig.update_traces(marker=dict(size=5,line=dict(width=0,color='silver')),selector=dict(mode='markers'))
+                    fig.update_traces(marker=dict(size=3,line=dict(width=0,color='silver')),selector=dict(mode='markers'))
                     st.plotly_chart(fig, width="content")
 
-def contact_plot(df_geo):
-    print("DEBUG 1")
-    cfg.init()
-    if df_geo is not None and len(df_geo.index) > 0:
-        st.write("### (3/3) Visualisation")
-        cols = df_geo.columns
-        geo = [c[5:] for c in cols if c.startswith("info_")][0]
-        # we want to rename all columns so that the val_key is replaced with "contact"
-        for col in cols:            
-            df_geo = df_geo.rename(columns={col:col.replace(geo,"geo")})
-        
-        rid1 = "rid"
-        rid2 = f"rid2_geo"
-        rid3 = f"rid3_geo"
-                
-        ax_colsZ = list(df_geo.columns)
+def info_atom(info, i):
+    # info is "(chain|aa|rid|atom|no)(chain|aa|rid|atom|no)": give one atom as "chain A THR 1 CA"
+    parts = info.strip("()").split(")(")
+    if i >= len(parts):
+        return ""
+    f = parts[i].split("|")
+    if len(f) < 4:
+        return parts[i]
+    return f"chain {f[0]} {f[1]} {f[2]} {f[3]}"
 
-        dim = "2d"#st.radio("dimensions",["2d","3d"],index=0)
-                                                                        
-        cols = st.columns([1,6,6,1])
+
+def contact_plot(df_geo, headings=True, button=True):
+    cfg.init()
+    if df_geo is None or len(df_geo.index) == 0:
+        return
+    if headings:
+        st.write("### (3/3) Visualisation")
+    geo = [c[5:] for c in df_geo.columns if c.startswith("info_")][0]
+    # the measure is long, so its columns are renamed to "distance"
+    df_geo = df_geo.rename(columns={c: c.replace(geo, "distance") for c in df_geo.columns})
+    ax_colsZ = plot_cols(df_geo)
+    cols = st.columns([1,6,6,1])
+    with cols[1]:
+        pdb = st.selectbox("Structure", ["all"] + sorted(df_geo["pdb_code"].unique()), index=0)
+    with cols[2]:
+        if st.session_state.get("ct_hue") not in ax_colsZ:
+            st.session_state.ct_hue = "distance"
+        hue = st.selectbox("hue", ax_colsZ, key="ct_hue", format_func=col_label)
+    df_all = df_geo
+    if pdb != "all":
+        df_geo = df_geo[df_geo["pdb_code"] == pdb]
+    if not button or st.button("Calculate geo plot"):
+        cols = st.columns([1,5,1])
         with cols[1]:
-            pdb = st.selectbox("pdb", ["all"] + list(df_geo["pdb_code"].unique()),index=0)        
-        with cols[2]:
-            h_ax1 = st.selectbox("hue",ax_colsZ,index=0)
-                
-        #df_use = df_geo
-        if pdb != "all":
-            df_geo = df_geo[df_geo['pdb_code'] == pdb]
-        print("DEBUG 2")
-        if st.button("Calculate geo plot"):        
-            print("DEBUG 3")
-            cols = st.columns([1,5,1])
-            with cols[1]:                                
-                fig = px.scatter(df_geo, x=rid1, y=rid2, color=h_ax1,title="",
-                                 width=500, height=500, opacity=0.7,
-                                 color_continuous_scale=px.colors.sequential.Agsunset)                                            
-                                
-                fig.update_layout(title=f"Contact map",autosize = False,
-                        xaxis = dict(zeroline = False, domain = [0,0.85],showgrid = False,range=[-180,180]),
-                        yaxis = dict(zeroline = False, domain = [0,0.85],showgrid = False,range=[-180,180]),                        
-                        height = 800, width = 800,  
-                        bargap = 0,  hovermode = 'closest',  showlegend = True
-                    )
-                fig.update_xaxes(range=(min(df_geo["rid"]),max(df_geo["rid"]))) 
-                fig.update_yaxes(range=(min(df_geo["rid"]),max(df_geo["rid"])),
-                                 scaleanchor="x",
-                                 scaleratio=1)                       
-                st.plotly_chart(fig, width="content")
+            df_geo = df_geo.assign(atom1=df_geo["info_distance"].map(lambda i: info_atom(i, 0)),
+                                    atom2=df_geo["info_distance"].map(lambda i: info_atom(i, 1)))
+            custom = ["pdb_code", "atom1", "atom2", "distance"]
+            hover = "%{customdata[0]}<br>residue %{x}: %{customdata[1]}<br>contact residue %{y}: %{customdata[2]}<br>distance %{customdata[3]:.2f} Å"
+            if hue not in custom:
+                custom.append(hue)
+                hover += "<br>" + hue + " %{customdata[4]}"
+            fig = px.scatter(df_geo, x="rid", y="rid2_distance", color=hue, **aa_colours(df_all, hue), title="",
+                             opacity=0.7, color_continuous_scale=px.colors.sequential.Agsunset, custom_data=custom)
+            fig.update_traces(hovertemplate=hover + "<extra></extra>")
+            lo = min(min(df_geo["rid"]), min(df_geo["rid2_distance"]))
+            hi = max(max(df_geo["rid"]), max(df_geo["rid2_distance"]))
+            fig.update_layout(title=f"Contact map ({len(df_geo.index)})", autosize=False, height=800, width=800,
+                              hovermode="closest", showlegend=True,
+                              xaxis=dict(zeroline=False, showgrid=False, range=(lo, hi), title="residue"),
+                              yaxis=dict(zeroline=False, showgrid=False, range=(lo, hi), title="contact residue", scaleanchor="x", scaleratio=1))
+            st.plotly_chart(fig, width="content")
 
 # taken from 18.3. STRUCTURE QUALITY AND TARGET PARAMETERS
 # Table 18.3.2.3. Bond lengths (  ̊ A) and angles (°) of peptide backbone fragments
@@ -250,18 +301,22 @@ EH_2006_median["C-1:N:CA"]= (121.7,122,122.3)
 
 
 
-def val_plot(df_geos,geo):
+def val_plot(df_geos,geo,headings=True, button=True):
     cfg.init()
     if df_geos is not None:        
         if len(df_geos.index) > 0:
-            st.write("### Validation")
+            if headings:
+                st.write("### Validation")
 
             val_lines = 0,0,0
             if geo in EH_2006_median:
                 val_lines = EH_2006_median[geo]
                                                                                                     
-            if st.button("Calculate geo plot"):                    
+            if not button or st.button("Calculate geo plot"):                    
+                st.write(f"#### Distribution of {geo}")
                 cols = st.columns([1,5,5,5,1])
+                for col, name in [(1, "Excluding PRO and GLY"), (2, "PRO"), (3, "GLY")]:
+                    cols[col].write(f"**{name}**")
                 pdbs = set(df_geos["pdb_code"])
                 if len(pdbs) > 1:
                     # first summarise
@@ -273,9 +328,9 @@ def val_plot(df_geos,geo):
                             with cols[col]:                
                                 fig = px.histogram(df, 
                                                     x=geo,
-                                                    title=f"Distribution of {geo}, {aa} ({len(df.index)})",
+                                                    title=f"All structures ({len(df.index)})",
                                                     #marginal="box", # or violin, rug
-                                                    color="pdb_code",opacity=0.85)
+                                                    color="pdb_code", **aa_colours(df_geos, "pdb_code"), opacity=0.85)
                                 if val_line != 0:                         
                                     fig.add_vline(x=val_line, line_dash = 'dash', line_color = 'crimson', annotation_text=f"E&H",annotation_textangle=55,annotation_position="top")
                                 
@@ -294,7 +349,7 @@ def val_plot(df_geos,geo):
                         with cols[col]:                
                             fig = px.histogram(df, 
                                                 x=geo,
-                                                title=f"Distribution of {geo}, {aa}<br>in {pdb} ({len(df.index)})",                                            
+                                                title=f"{pdb} ({len(df.index)})",                                            
                                                 color_discrete_sequence=['CornflowerBlue'],opacity=1)
                             fig.add_vline(x=np.median(df[geo]), line_dash = 'dash', line_color = 'Gold', annotation_text="median",annotation_textangle=55,annotation_position="top")
                             fig.add_vline(x=np.quantile(df[geo],0.25), line_dash = 'dash', line_color = 'Gold', annotation_text="25%",annotation_textangle=55,annotation_position="top")

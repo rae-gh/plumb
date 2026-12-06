@@ -7,22 +7,14 @@ AF_DEFAULT = 6
 
 
 def init():
-    if "df_geos" not in ss:
-        ss.df_geos = None
-    if "df_geos_xtra" not in ss:
-        ss.df_geos_xtra = None
-    if "df_atoms" not in ss:
-        ss.df_atoms = None
     if "ls_structures" not in ss:
         ss.ls_structures = []
     if "str_structures" not in ss:
         ss.str_structures = " ".join(ss.ls_structures)
     if "ls_geos" not in ss:
-        ss.ls_geos = ["C-1:N:CA:C", "N:CA:C:N+1", "N:O", "N:N+1", "N:CA:C"]
+        ss.ls_geos = ["phi", "psi", "N:O", "N:N+1", "tau"]
     if "ls_contacts" not in ss:
-        ss.ls_contacts = ["CA[aa|20]:{CA@i}[dis|0.5><10,rid|>1,aa|20"]
-    if "ls_criteria" not in ss:
-        ss.ls_criteria = ["SG:{N}+2", "SG:{SG@1}", "SG:{SG@2}", "SG:SG", "SG:(N)", "SG:N"]
+        ss.ls_contacts = ["CA[aa|20]:{CA&2@i}[dis|0.5><10,aa|20]"]
     if "search" not in ss:
         ss.search = None
     if "pdb_search" not in ss:
@@ -56,6 +48,40 @@ def set_structures(ls):
     ss.str_structures = " ".join(ls)
     ss.chosen_version = ss.get("chosen_version", 0) + 1
     ss.structure_text = "\n".join(ls)
+
+
+# BRCA1: the AlphaFold model and the experimental structures of its RING (1JM7) and BRCT (1JNX) domains
+SAMPLE = ["AF-P38398-F1", "1jm7", "1jnx"]
+
+
+def load_sample():
+    set_structures([latest_if_af(s) for s in SAMPLE])
+    ss.editing = False
+    ss.go_to = "Validation"
+
+
+# Iron-sulphur proteins: every protein N, O or S within 3 Å of an iron (iron is element F in PLUMB)
+def load_iron():
+    set_structures(["5d8v", "4u9h", "5jsk"])
+    ss.editing = False
+    ss["keep_qc_contacts_how"] = "Quick choice"
+    ss["keep_qc_contacts_quick"] = "Iron sites"
+    ss.ct_hue = "aa"
+    ss.ct_auto = True
+    ss.go_to = "Contact Map"
+
+
+# Cytochrome c, the Bittrich et al. (2019) example: CA contacts 3 to 8.5 Å, at least 10 residues apart, coloured by amino acid
+def load_cytc():
+    set_structures(["1hrc"])
+    ss.editing = False
+    ex = dict(frm="CA", frm_aa="standard 20", to=["CA"], to_aa="standard 20", skip=10, dis=(3.0, 8.5))
+    for k, v in ex.items():
+        ss["keep_sb_contacts_" + k] = v
+    ss["keep_qc_contacts_how"] = "Selection"
+    ss.ct_hue = "aa"
+    ss.ct_auto = True
+    ss.go_to = "Contact Map"
 
 
 def add_upload(name, text, cif):

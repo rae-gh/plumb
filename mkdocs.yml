@@ -26,8 +26,9 @@ nav:
   - Library:
       - Install: install.md
       - Using the library: library.md
+  - Measures and searches: criteria.md
   - Development: DEV.md
-  - Open the app: https://plumb-bio.streamlit.app
+  - Open the app: https://plumb-3wcb.onrender.com
 
 extra_css:
   - stylesheets/extra.css

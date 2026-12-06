@@ -13,7 +13,7 @@ DATADIR = "data/"
 os.makedirs(DATADIR, exist_ok=True)
 
 structures = ["1ycs", "AF-P04637-F1-model_v6"]
-measures = ["N:CA", "N:CA:C", "C-1:N:CA:C", "N:CA:C:N+1"]
+measures = ["N:CA", "tau", "phi", "psi"]
 
 pobjs = []
 for pdb in structures:
@@ -28,14 +28,15 @@ print(df.head())
 
 `df` is a pandas dataframe with one row per residue and one column per measure, plus columns such as the amino acid and B-factor.
 
+`phi`, `psi`, `omega` and `tau` are shorthands for `C-1:N:CA:C`, `N:CA:C:N+1`, `CA:C:N+1:CA+1` and `N:CA:C`, in any case; their columns take the shorthand name. The list is in `plumb.geom.pdbgeometry.SHORTHANDS`.
+
 ## Plot one measure against another
 
 ```python
 import plotly.express as px
 
-fig = px.scatter(df, x="C-1:N:CA:C", y="N:CA:C:N+1", color="pdb_code")
+fig = px.scatter(df, x="phi", y="psi", color="pdb_code")
 fig.show()
 ```
 
-!!! note "To write"
-    The query grammar in full, the columns in the dataframe, and more examples.
+The full grammar, the columns in the dataframe and more examples are in [Measures, searches and criteria](criteria.md).
