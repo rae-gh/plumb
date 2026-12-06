@@ -75,6 +75,15 @@ Docker uses 8502 so it can run alongside a local `streamlit run` on 8501. In `-p
 - Rebuild after any code change; the image holds a copy of the code, not a link to it.
 - Downloaded structures and uploads live only inside the container and are gone when it stops.
 - `.dockerignore` keeps docs, examples, tests, old pages and locally downloaded structures out of the image.
+- The app listens on `PORT` if the host sets it (Render does), otherwise on 8501.
+
+### Published image
+
+The `Docker image` workflow builds the image on GitHub and pushes it to `ghcr.io/rae-gh/plumb` on every push to `main` (tag `latest`), on version tags such as `v0.1.0` (tag `0.1.0`), and on request from the Actions tab. Every image is also tagged with its short commit id. To run the published image locally:
+
+```bash
+docker run --rm -p 8502:8501 ghcr.io/rae-gh/plumb:latest
+```
 
 ## Troubleshooting
 
