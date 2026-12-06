@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "plumb-bio"
 version = "0.0.15"
 description = "Library to calculate density and potential maps from protein structures, and to calculate geometric properties of protein structures."
 authors = [{ name = "Rachel Alcraft" }]
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
 requires-python = ">=3.8,<3.13"
 dependencies = [
     "biopython==1.81",

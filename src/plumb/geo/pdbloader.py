@@ -1,5 +1,7 @@
 
 from os.path import exists
+import io
+import json
 import urllib.request
 
 from Bio.PDB.MMCIFParser import MMCIFParser        
@@ -12,9 +14,22 @@ warnings.simplefilter('ignore', BiopythonWarning)
 from plumb.geo import pdbobject as po
 
 """~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"""
+def alphafold_latest(code):
+    acc = code.replace("AF-", "").split("-F1")[0]
+    try:
+        with urllib.request.urlopen(f"https://alphafold.ebi.ac.uk/api/prediction/{acc}", timeout=10) as r:
+            data = json.load(r)
+    except Exception:
+        return ""
+    for entry in data:
+        if entry["entryId"] == f"AF-{acc}-F1":
+            return f"AF-{acc}-F1-model_v{entry['latestVersion']}"
+    return ""
+"""~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"""
 class PdbLoader(object):
-    def __init__(self, pdb_code, directory="", cif=False,source="ebi"):        
+    def __init__(self, pdb_code, directory="", cif=False,source="ebi",text=""):        
         self.pdb_code = pdb_code
+        self.text = text
         self.directory = directory        
         self.cif = cif
         self.pobj = po.PdbObject(pdb_code)                
@@ -24,6 +39,12 @@ class PdbLoader(object):
             self.pdb_filepath = f"{directory}{pdb_code}.pdb"
             self.pdb_url = f"https://www.ebi.ac.uk/pdbe/entry-files/download/pdb{pdb_code}.ent"
         elif source == "alphafold":
+            if "-model_v" not in pdb_code:
+                latest = alphafold_latest(pdb_code)
+                if latest != "":
+                    pdb_code = latest
+                    self.pdb_code = pdb_code
+                    self.pobj = po.PdbObject(pdb_code)
             #https://alphafold.ebi.ac.uk/files/AF-Q8CGX5-F1-model_v4.pdb
             #https://alphafold.ebi.ac.uk/files/AF-Q8CGX5-F1-model_v4.cif
             self.cif_filepath = f"{directory}{pdb_code}.cif"
@@ -53,6 +74,13 @@ class PdbLoader(object):
         return True
     """~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"""
     def load_pdb(self):
+        if self.text != "":
+            if self.cif:
+                structure = MMCIFParser().get_structure(self.pdb_code, io.StringIO(self.text))
+            else:
+                structure = PDBParser(PERMISSIVE=True).get_structure(self.pdb_code, io.StringIO(self.text))
+            self.pobj.add_atoms(structure)
+            return self.pobj
         loaded = False
         if self.cif:
             try:

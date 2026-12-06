@@ -1,6 +1,6 @@
 # Run PLUMB locally
 
-All commands are run from the top `plumb/` folder, because the app uses paths like `app/static/` and `app/data/`.
+All commands are run from the top `plumb/` folder, because the app uses paths like `apps/structures/static/` and `apps/structures/data/` (set once in `apps/structures/shared/config.py`), and Streamlit reads the theme from `.streamlit/` in the folder you run from.
 
 ## 1. Create a fresh environment
 
@@ -37,7 +37,7 @@ pip install -e .
 ## 4. Run the app
 
 ```bash
-python -m streamlit run app/Home.py
+python -m streamlit run apps/structures/app.py
 ```
 
 It opens at http://localhost:8501.

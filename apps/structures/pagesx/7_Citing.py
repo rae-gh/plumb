@@ -1,0 +1,39 @@
+import streamlit as st
+from shared import config as cfg
+from shared import header as hd
+
+st.set_page_config(
+        page_title="PLUMB",
+        page_icon=cfg.STATIC + "plumcrop.png",
+        layout="wide",
+)
+hd.header("How to cite and references")
+
+st.write("### How to cite PLUMB")
+st.write("PLUMB was previously released as PROMETRY. Until the paper is published, please cite:")
+st.caption("Alcraft, R., & Williams, M. A. (2023). PROMETRY: A library to calculate geometric parameters of protein structures and perform criteria search. (Version 0.1.0) [Computer software]. https://doi.org/10.5281/zenodo.10251232")
+
+st.write("### References")
+st.write("#### Data resources")
+st.write("""
+- wwPDB consortium (2019). Protein Data Bank: the single global archive for 3D macromolecular structure data. Nucleic Acids Research, 47(D1), D520-D528. https://doi.org/10.1093/nar/gky949
+- Rose, Y., et al. (2021). RCSB Protein Data Bank: architectural advances towards integrated searching and efficient access to macromolecular structure data from the PDB archive. Journal of Molecular Biology, 433(11), 166704. https://doi.org/10.1016/j.jmb.2020.11.003. PLUMB uses the RCSB PDB Search and Data APIs to search the PDB by method and resolution.
+- Varadi, M., et al. (2022). AlphaFold Protein Structure Database: massively expanding the structural coverage of protein-sequence space with high-accuracy models. Nucleic Acids Research, 50(D1), D439-D444. https://doi.org/10.1093/nar/gkab1061
+- Varadi, M., et al. (2024). AlphaFold Protein Structure Database in 2024: providing structure coverage for over 214 million protein sequences. Nucleic Acids Research, 52(D1), D368-D375. https://doi.org/10.1093/nar/gkad1011. PLUMB uses the AlphaFold DB API (https://alphafold.ebi.ac.uk/api-docs) to find the latest version of each model.
+- The UniProt Consortium (2023). UniProt: the Universal Protein Knowledgebase in 2023. Nucleic Acids Research, 51(D1), D523-D531. https://doi.org/10.1093/nar/gkac1052
+- Garcia, L., et al. (2019). FAIR adoption, assessment and challenges at UniProt. Scientific Data, 6(1), 175. https://doi.org/10.1038/s41597-019-0180-9
+- Wilkinson, M. D., et al. (2016). The FAIR Guiding Principles for scientific data management and stewardship. Scientific Data, 3(1), 160018. https://doi.org/10.1038/sdata.2016.18
+""")
+
+st.write("#### Software")
+st.write("""
+- Cock, P. J. A., et al. (2009). Biopython: freely available Python tools for computational molecular biology and bioinformatics. Bioinformatics, 25(11), 1422-1423. https://doi.org/10.1093/bioinformatics/btp163
+""")
+
+st.write("#### Methods and quotations")
+st.write("""
+- Engh, R. A., & Huber, R. (2006). Structure quality and target parameters. In International Tables for Crystallography, Volume F, chapter 18.3.
+- Crick, F. H. C., & Kendrew, J. C. (1957). X-ray analysis and protein structure. Advances in Protein Chemistry, 12, 133-214.
+- Jumper, J., et al. (2021). Highly accurate protein structure prediction with AlphaFold. Nature, 596(7873), 583-589. https://doi.org/10.1038/s41586-021-03819-2
+- Bittrich, S., Schroeder, M., & Labudde, D. (2019). StructureDistiller: Structural relevance scoring identifies the most informative entries of a contact map. Scientific Reports, 9, 18517. https://doi.org/10.1038/s41598-019-55047-4
+""")
