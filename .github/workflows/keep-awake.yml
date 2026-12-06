@@ -1,0 +1,21 @@
+name: Keep awake
+
+# Requests the Render health check every 10 minutes so the free plan (sleeps after about 15 minutes idle) stays awake.
+# GitHub can delay scheduled runs, so this keeps the app mostly, not always, awake. Not needed on a paid plan or at Birkbeck.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request the health check
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 180 --retry 2 https://plumb-3wcb.onrender.com/_stcore/health || true)
+          echo "Health check returned $code"

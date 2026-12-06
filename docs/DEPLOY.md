@@ -56,6 +56,7 @@ Push to `main`; Render rebuilds and redeploys. Watch progress under Events. To r
 ### Things to know
 
 - **Free plan:** sleeps after about 15 minutes idle (the first visit then takes a minute to wake) and has 512 MB of memory, enough for a few structures but tight for large sets. A paid plan removes both limits.
+- **Keep awake:** the `Keep awake` workflow (`.github/workflows/keep-awake.yml`) requests `/_stcore/health` every 10 minutes so the free plan does not sleep. GitHub can delay scheduled runs, so the app is mostly, not always, awake. Scheduled workflows run only from `main`, and GitHub turns them off after 60 days without activity in the repo (turn back on from the Actions tab). The run never fails, even if the app is down: check the log for the status code. Delete the workflow on a paid plan or at Birkbeck.
 - **Storage:** downloaded structures and uploads live only inside the running container and are gone on every redeploy or restart. This matches the privacy statement on the Help page.
 - **Privacy:** all users share one container. Uploads are safe because they are held in each user's session in memory, never on disk. Do not add anything that writes user data to disk while PLUMB runs on a shared host.
 
