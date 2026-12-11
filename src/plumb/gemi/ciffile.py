@@ -1,9 +1,7 @@
+# 2026-12-11	ralcraft	gemmi now a core dependency, plain import
 
 from os.path import exists
-try:
-    import gemmi
-except ImportError:
-    raise ImportError("plumb.gemi needs gemmi: pip install plumb-bio[density]")
+import gemmi
 
 
 

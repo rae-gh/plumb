@@ -1,3 +1,4 @@
+# 2026-12-11	ralcraft	gemmi now a core dependency, plain import
 """
 RSA 4/2/23
 https://pynative.com/make-python-class-json-serializable/#:~:text=Use%20toJSON()%20Method%20to%20make%20class%20JSON%20serializable&text=So%20we%20don't%20need,Python%20Object%20to%20JSON%20string.
@@ -7,10 +8,7 @@ from plumb.vxyz import vectorthree as v3
 from plumb import PLUMB_DATA_DIR
 import pandas as pd
 import json
-try:
-    import gemmi
-except ImportError:
-    raise ImportError("plumb.gemi needs gemmi: pip install plumb-bio[density]")
+import gemmi
 
 amino_acids = ["ala","arg","asn","asp","cys","gln","glu","gly","his","ile","leu","lys","met","phe","pro","ser","thr","trp","tyr","val"]
 class CifObject(object):

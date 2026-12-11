@@ -19,10 +19,12 @@ dependencies = [
     "matplotlib",
     "seaborn",
     "plotly",
+    "gemmi",
 ]
 
 [project.optional-dependencies]
-density = ["gemmi"]
+app = ["streamlit==1.68.0", "requests"]
+dev = ["plumb-bio[app]", "pytest"]
 
 [project.urls]
 Homepage = "https://github.com/rae-gh/plumb"

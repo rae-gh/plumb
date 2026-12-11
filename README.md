@@ -14,16 +14,10 @@ Documentation: [rae-gh.github.io/plumb](https://rae-gh.github.io/plumb/)
 ## Install
 
 ```bash
-pip install plumb-bio
+pip install git+https://github.com/rae-gh/plumb
 ```
 
-The package is called `plumb-bio`; in Python it is imported as `plumb`. It needs Python 3.8 to 3.12.
-
-The electron density modules need an extra package:
-
-```bash
-pip install "plumb-bio[density]"
-```
+In Python it is imported as `plumb`. It needs Python 3.8 to 3.12. It will also be on PyPI as `plumb-bio` (coming soon).
 
 ## Example
 

@@ -1,4 +1,4 @@
-# Run PLUMB locally
+# Run the PLUMB Geometry webserver locally
 
 All commands are run from the top `plumb/` folder, because the app uses paths like `apps/structures/static/` and `apps/structures/data/` (set once in `apps/structures/shared/config.py`), and Streamlit reads the theme from `.streamlit/` in the folder you run from.
 
@@ -14,11 +14,11 @@ conda activate plumb
 ## 2. Install
 
 ```bash
-pip install -r requirements.txt
+pip install -e ".[dev]"
 pip check
 ```
 
-`requirements.txt` installs the app's packages and, through the `.` line, the PLUMB library from `src/plumb/`. `pip check` should report no broken requirements.
+This installs the PLUMB library from `src/plumb/` in editable mode, so code changes show up without reinstalling, together with the app's packages and pytest (the `dev` extra in `pyproject.toml`, which includes the `app` extra). All dependencies are listed in `pyproject.toml`: the Dockerfile installs `.[app]`, and `requirements.txt` is the single line `.[app]` for Streamlit Cloud. `pip check` should report no broken requirements.
 
 ## 3. Check the library is the local one
 
@@ -26,13 +26,7 @@ pip check
 python -c "import plumb.geom; print(plumb.geom.__file__)"
 ```
 
-The path must be inside `plumb/src/plumb/geo/` (or, for a non-editable install, the environment's `site-packages/plumb/geo/`), never a `maptial` folder.
-
-For development, install the library in editable mode so code changes show up without reinstalling:
-
-```bash
-pip install -e .
-```
+The path must be inside `plumb/src/plumb/geom/`, never a `maptial` folder.
 
 ## 4. Run the app
 
@@ -45,7 +39,6 @@ It opens at http://localhost:8501.
 ## 5. Run the tests
 
 ```bash
-pip install pytest
 python -m pytest tests
 ```
 

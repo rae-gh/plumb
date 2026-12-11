@@ -42,7 +42,7 @@ Every plot and table can be downloaded. PLUMB is free, open source and needs no 
 with about_box:
     st.write("---")
     st.write("""
-For scripting and large-scale work, the same calculations are available as a Python library: `pip install plumb-bio`.
+For scripting and large-scale work, the same calculations are available as a Python library: `pip install git+https://github.com/rae-gh/plumb`.
 The source code for the library and this application is at [github.com/rae-gh/plumb](https://github.com/rae-gh/plumb).
 
 If you use anything from PLUMB (data, plots, code or ideas), please follow the guidance on the [Citations](/Cite) page.
