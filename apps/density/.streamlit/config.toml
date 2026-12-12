@@ -1,0 +1,31 @@
+# 2026-12-12	ralcraft	FATHOM deep-sea theme; run streamlit from apps/density
+[theme]
+# Primary - deep sea blue, matches the header
+primaryColor = "#1f3a5fff"
+
+# Background - cool off-white
+backgroundColor = "#f8fafbff"
+
+# Sidebar - pale blue-grey
+secondaryBackgroundColor = "#e9eef4ff"
+
+# Text - near-black navy
+textColor = "#0b1622ff"
+linkColor = "#2a7f8fff"
+
+# Borders - soft blue-grey
+borderColor = "#d3dbe4ff"
+showWidgetBorder=false
+
+# Font family
+font = "sans serif"
+
+[server]
+# Disable CORS for development
+enableCORS = false
+enableXsrfProtection = false
+enableStaticServing=true
+
+[browser]
+# Disable usage stats gathering
+gatherUsageStats = false
