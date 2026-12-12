@@ -1,6 +1,7 @@
 # 2026-12-12	ralcraft	Tests for superposing structures on matching CA atoms
 # 2026-12-12	ralcraft	Test reference_distances
 # 2026-12-12	ralcraft	Chain pairing: renamed chain still matches
+# 2026-12-12	ralcraft	residue_distances test has chain_2
 import math
 import numpy as np
 import pandas as pd
@@ -58,8 +59,8 @@ def test_too_few_matches_not_aligned():
 def test_residue_distances():
     atoms, both = crambin_and_moved_copy()
     aligned, summary = superpose(both, "1ejg")
-    diff = pd.DataFrame([["1ejg", "copy", "A", 1, "", "THR"], ["1ejg", "copy", "A", 2, "", "THR"]],
-                        columns=["pdb_code_1", "pdb_code_2", "chain", "rid", "icode", "aa"])
+    diff = pd.DataFrame([["1ejg", "copy", "A", "A", 1, "", "THR"], ["1ejg", "copy", "A", "A", 2, "", "THR"]],
+                        columns=["pdb_code_1", "pdb_code_2", "chain", "chain_2", "rid", "icode", "aa"])
     d = residue_distances(aligned, diff)
     assert len(d) == 2
     assert d.ca_dist.max() < 1e-6
@@ -80,3 +81,12 @@ def test_reference_distances():
     assert abs(five.ca_dist.iloc[0] - 2.0) < 1e-6
     assert abs(five.atom_dist.max() - 2.0) < 1e-6
     assert d[(d.pdb_code == "copy") & (d.rid == 6)].ca_dist.max() < 1e-6
+
+
+def test_residue_distances_renamed_chain():
+    atoms, both = crambin_and_moved_copy()
+    both.loc[both.pdb_code == "copy", "chain"] = "X"
+    aligned, summary = superpose(both, "1ejg")
+    diff = pd.DataFrame([["1ejg", "copy", "A", "X", 1, "", "THR"]], columns=["pdb_code_1", "pdb_code_2", "chain", "chain_2", "rid", "icode", "aa"])
+    d = residue_distances(aligned, diff)
+    assert d.ca_dist.iloc[0] < 1e-6

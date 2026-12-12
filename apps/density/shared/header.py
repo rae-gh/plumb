@@ -1,6 +1,11 @@
 # 2026-12-12	ralcraft	FATHOM header with acronym tooltip, mirrors PLUMB
 # 2026-12-12	ralcraft	FATHOM icon in the header
 # 2026-12-12	ralcraft	Help link in the header
+# 2026-12-12	ralcraft	Build date stamp as a hover next to Help
+import os
+from datetime import datetime, timezone
+from importlib.metadata import version, PackageNotFoundError
+from pathlib import Path
 import streamlit as st
 
 DEEP = "#385e93"
@@ -10,6 +15,25 @@ ACRONYM = "Fourier Analysis, THere and back, Of Models"
 DOCS_URL = "https://rae-gh.github.io/plumb/"
 CODE_URL = "https://github.com/rae-gh/plumb"
 ICON_URL = "app/static/fathom_icon.png"
+
+APP = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
+
+def build_stamp():
+    stamp = ROOT / "BUILD_DATE"
+    if stamp.exists():
+        text = f"Built {stamp.read_text().strip()}"
+    else:
+        newest = max(p.stat().st_mtime for p in APP.rglob("*.py"))
+        text = f"Local run, app files last changed {datetime.fromtimestamp(newest, timezone.utc):%Y-%m-%d %H:%M} UTC"
+    try:
+        text += f" · plumb-bio {version('plumb-bio')}"
+    except PackageNotFoundError:
+        pass
+    commit = os.environ.get("RENDER_GIT_COMMIT", "")
+    if commit:
+        text += f" · commit {commit[:7]}"
+    return text
 
 
 def header(title=""):
@@ -32,6 +56,7 @@ def header(title=""):
 .fathom-header .links {{ margin-left: auto; display: flex; gap: 1.25rem; }}
 .fathom-header a {{ color: #ffffff !important; text-decoration: none; font-size: 0.95rem; }}
 .fathom-header a:hover {{ text-decoration: underline; }}
+.fathom-header .stamp {{ cursor: help; opacity: 0.8; font-size: 0.95rem; margin-left: -0.75rem; }}
 header[data-testid="stHeader"] {{ top: {HEIGHT}; }}
 section[data-testid="stSidebar"] {{ top: {HEIGHT}; height: calc(100vh - {HEIGHT}); }}
 [data-testid="stMainBlockContainer"], .block-container {{ padding-top: calc({HEIGHT} + 4rem); }}
@@ -42,6 +67,7 @@ section[data-testid="stSidebar"] {{ top: {HEIGHT}; height: calc(100vh - {HEIGHT}
     {title_html}
     <span class="links">
         <a href="/Help" target="_self">Help</a>
+        <span class="stamp" title="{build_stamp()}">ⓘ</span>
         <a href="{DOCS_URL}" target="_blank">Docs</a>
         <a href="{CODE_URL}" target="_blank">GitHub</a>
     </span>

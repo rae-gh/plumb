@@ -1,5 +1,6 @@
 # 2026-12-12	ralcraft	FATHOM image; copies only its own app
 # 2026-12-12	ralcraft	Python 3.13, matching the tested environment
+# 2026-12-12	ralcraft	Build date written for the header stamp
 # Build from the plumb folder: docker build -f apps/density/Dockerfile -t fathom .
 FROM python:3.13-slim
 
@@ -11,6 +12,7 @@ RUN pip install --no-cache-dir ".[app]"
 
 COPY apps/density ./apps/density
 
+RUN date -u '+%Y-%m-%d %H:%M UTC' > /app/BUILD_DATE
 RUN useradd --create-home fathom && chown -R fathom /app
 USER fathom
 ENV PLUMB_DATA_DIR=/home/fathom/.plumb/data

@@ -3,6 +3,7 @@
 # 2026-12-12	ralcraft	Superposition on a reference: RMSD, CA and atom distances, 3D view
 # 2026-12-12	ralcraft	3D view coloured by ca_dist to the reference
 # 2026-12-12	ralcraft	Superposition moved to Atom Map; ca_dist and atom_dist kept here
+# 2026-12-12	ralcraft	Caption: chains paired by matching residues
 import streamlit as st
 from streamlit import session_state as ss
 from shared import config as cfg
@@ -132,7 +133,7 @@ with diff_box:
         aligned, summary = ss.corr_align
         df_diff = residue_distances(aligned, differences(df))
         n_pairs = df_diff[["pdb_code_1", "pdb_code_2"]].drop_duplicates().shape[0]
-        st.caption(f"{len(df_diff)} matching residues across {n_pairs} pair{'s' if n_pairs != 1 else ''} of structures. A residue matches when chain, residue number, insertion code and amino acid are the same. "
+        st.caption(f"{len(df_diff)} matching residues across {n_pairs} pair{'s' if n_pairs != 1 else ''} of structures. A residue matches when residue number, insertion code and amino acid are the same, in chains paired by those matches (chain and chain_2; a chain pairs with the chain it shares over half its residues with). "
                    "Each d_ column is structure 2 minus structure 1; dihedrals are wrapped into -180° to 180°. Measures that can match several atoms per residue are left out. "
                    f"ca_dist is the distance between the two CA atoms after superposition, atom_dist the mean distance over the atoms with the same name; both are after superposing onto {ref} (choose the reference on Atom Map), so for pairs without {ref} they are not that pair's own best fit; they are empty for structures with fewer than 3 CA atoms matching {ref}.")
         with st.expander("Expand difference dataframe"):

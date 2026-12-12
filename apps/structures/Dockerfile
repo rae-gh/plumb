@@ -1,5 +1,6 @@
 # 2026-12-12	ralcraft	PLUMB image moved here from the repo root; copies only its own app
 # 2026-12-12	ralcraft	Python 3.13, matching the tested environment
+# 2026-12-12	ralcraft	Build date written for the header stamp
 # Build from the plumb folder: docker build -f apps/structures/Dockerfile -t plumb .
 FROM python:3.13-slim
 
@@ -11,6 +12,7 @@ RUN pip install --no-cache-dir ".[app]"
 
 COPY apps/structures ./apps/structures
 
+RUN date -u '+%Y-%m-%d %H:%M UTC' > /app/BUILD_DATE
 RUN mkdir -p apps/structures/data && useradd --create-home plumb && chown -R plumb /app
 USER plumb
 ENV PLUMB_DATA_DIR=/home/plumb/.plumb/data

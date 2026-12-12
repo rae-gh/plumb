@@ -19,12 +19,15 @@ def test_pairs_and_matching():
         ["b", "A", 2, "", "SER", 1.30],
         ["c", "A", 1, "", "GLY", 1.45],
         ["c", "A", 1, "A", "GLY", 9.00],
+        ["a", "A", 3, "", "THR", 1.50],
+        ["b", "A", 3, "", "THR", 1.50],
+        ["c", "A", 3, "", "THR", 1.50],
     ], ["N:CA"])
     d = differences(df)
     assert list(d.columns) == ["pdb_code_1", "pdb_code_2", "chain", "chain_2", "rid", "icode", "aa", "N:CA_1", "N:CA_2", "d_N:CA"]
-    assert [(r.pdb_code_1, r.pdb_code_2) for r in d.itertuples()] == [("a", "b"), ("a", "c"), ("b", "c")]
-    assert list(d.rid) == [1, 1, 1]
-    assert [round(x, 2) for x in d["d_N:CA"]] == [0.10, -0.05, -0.15]
+    assert [(r.pdb_code_1, r.pdb_code_2) for r in d.itertuples()] == [("a", "b"), ("a", "b"), ("a", "c"), ("a", "c"), ("b", "c"), ("b", "c")]
+    assert list(d.rid) == [1, 3, 1, 3, 1, 3]
+    assert [round(x, 2) for x in d["d_N:CA"]] == [0.10, 0.0, -0.05, 0.0, -0.15, 0.0]
 
 
 def test_dihedrals_wrap_angles_do_not():
