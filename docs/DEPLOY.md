@@ -1,13 +1,13 @@
 # Deploy PLUMB
 
-PLUMB runs from one Docker image. The same image is used locally, on Render and, later, on the Birkbeck server.
+PLUMB and FATHOM each run from their own Docker image, built from `apps/structures/Dockerfile` and `apps/density/Dockerfile`. Both are built from the `plumb` folder, so each image holds the library and its own app. The same images are used locally, on Render and, later, on the Birkbeck server.
 
 ## Where it runs
 
 | Host | Status | Notes |
 |---|---|---|
 | Streamlit Community Cloud | Temporary link: plumb-bio.streamlit.app | Slow (small shared CPU and memory, sleeps when idle), data folder wiped on restart. Builds from `requirements.txt`, not the Docker image. |
-| Render | Current: plumb-3wcb.onrender.com | Builds from the repo's Dockerfile and redeploys on every push to `main`. |
+| Render | Current: plumb-3wcb.onrender.com | Builds from `apps/structures/Dockerfile` and redeploys on every push to `main`. |
 | Birkbeck, ShinyProxy | Target for the NAR paper | One container per user, so even the disk is private to that user and gone when they leave. |
 | Azure | Fallback | A container behind our own domain. |
 
@@ -15,7 +15,7 @@ PLUMB runs from one Docker image. The same image is used locally, on Render and,
 
 Not needed for Render, which builds its own. It is for hosts that pull a ready-made image, such as ShinyProxy, and for fixed versions to roll back to or cite.
 
-The `Docker image` workflow (`.github/workflows/docker.yml`) builds the image on GitHub and pushes it to `ghcr.io/rae-gh/plumb`. No secrets are needed: it uses GitHub's built-in token.
+The `Docker image` workflow (`.github/workflows/docker.yml`) builds both images on GitHub and pushes them to `ghcr.io/rae-gh/plumb` and `ghcr.io/rae-gh/fathom`. No secrets are needed: it uses GitHub's built-in token.
 
 | Trigger | Image tags |
 |---|---|
@@ -32,7 +32,7 @@ git push origin v0.1.0
 
 The image is built for `linux/amd64`, which is what Render and most servers run. On an Apple Silicon Mac it still runs under Docker Desktop, more slowly.
 
-The first time the workflow runs, the package appears under Packages on the GitHub repo, private. Make it public (Package settings, Change visibility) so hosts can pull it without a token, or give each host a GitHub token with `read:packages`.
+The first time the workflow runs, each package appears under Packages on the GitHub repo, private. Make it public (Package settings, Change visibility) so hosts can pull it without a token, or give each host a GitHub token with `read:packages`.
 
 ## Render
 
@@ -40,12 +40,13 @@ Live at https://plumb-3wcb.onrender.com.
 
 Dashboard: [service settings](https://dashboard.render.com/web/srv-dcaooh97lnhs73ca350g/settings). The Render account is Rachel's, signed in with her ICR GitHub login.
 
-Render builds the image itself from the GitHub repo, using `./Dockerfile` (service Settings, Build & Deploy: Language Docker, Dockerfile Path `./Dockerfile`), and redeploys on every push to `main`. It does not use the image from the workflow above.
+Render builds the image itself from the GitHub repo, using `apps/structures/Dockerfile` (service Settings, Build & Deploy: Language Docker, Dockerfile Path `./apps/structures/Dockerfile`, Docker Build Context Directory `.`), and redeploys on every push to `main`. It does not use the image from the workflow above.
 
 ### Settings
 
 - Repository: `rae-gh/plumb`, branch `main`.
-- Language: Docker. Dockerfile Path: `./Dockerfile`.
+- Language: Docker. Dockerfile Path: `./apps/structures/Dockerfile`. Docker Build Context Directory: `.` (the repo root).
+- FATHOM, if deployed on Render: a second web service with Dockerfile Path `./apps/density/Dockerfile` and the same context.
 - Health check path: `/_stcore/health`.
 - No start command or port setting: the Dockerfile's `CMD` starts the app, and it listens on the `PORT` Render sets.
 

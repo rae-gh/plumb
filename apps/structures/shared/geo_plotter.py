@@ -1,4 +1,12 @@
 # 2026-12-12	ralcraft	Removed unused old loader and geometry imports
+# 2026-12-12	ralcraft	Ramachandran plots and counts use residues with both phi and psi
+# 2026-12-12	ralcraft	Contact map: 1,1 top left, axis labels every 5 residues (MET 1)
+# 2026-12-12	ralcraft	Hovers name the residue with insertion code (MET 52A chain A)
+# 2026-12-12	ralcraft	Contact map uses the full page width
+# 2026-12-12	ralcraft	Caption counts residues with no value per measure
+# 2026-12-12	ralcraft	Contact map hides contacts to unchosen chains
+# 2026-12-12	ralcraft	Correlations plot uses the full page width
+# 2026-12-12	ralcraft	Ramachandran hue can be dssp or altlocs
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -22,6 +30,9 @@ def col_label(col):
     return col
 
 
+CORR_HEIGHT = 700
+
+
 def plot_cols(df):
     # info_ columns are text describing the atoms matched, not something to plot
     return [c for c in df.columns if not c.startswith("info_")]
@@ -39,6 +50,27 @@ def aa_colours(df, hue):
     order = AAS + sorted(set(df["aa"]) - set(AAS))
     return dict(color_discrete_map=AA_COLOURS, category_orders={"aa": order})
 
+
+
+def residue_label(df):
+    lab = df["aa"].astype(str) + " " + df["rid"].astype(int).astype(str)
+    if "icode" in df.columns:
+        lab = lab + df["icode"].fillna("").astype(str)
+    if "chain" in df.columns:
+        lab = lab + " chain " + df["chain"].astype(str)
+    return lab
+
+
+def missing_caption(df):
+    lines = []
+    for m in [c[5:] for c in df.columns if c.startswith("info_")]:
+        gone = df[df[m].isna()]
+        if len(gone.index) > 0:
+            top = gone["aa"].value_counts().head(3)
+            n = len(gone.index)
+            lines.append(f"{m}: {n} residue{'s' if n > 1 else ''} with no value ({', '.join(f'{c} {a}' for a, c in top.items())})")
+    if len(lines) > 0:
+        st.caption("  \n".join(lines))
 
 
 def geo_plot(df_geos, headings=True, button=True):
@@ -63,17 +95,18 @@ def geo_plot(df_geos, headings=True, button=True):
                 z_ax1 = st.selectbox("z-axis (hue)",ax_colsZ,index=ax_colsZ.index(z_def), format_func=col_label)
                     
             if not button or st.button("Calculate geo plot"):                    
-                cols = st.columns([1,5,1])                
-                with cols[1]:                                                                    
-                    if z_ax1 == "Probability density plot":
-                        fig = px.density_contour(df_geos, x=x_ax1, y=y_ax1, title="",width=500, height=500)
-                        fig.update_traces(contours_coloring="fill", contours_showlabels = True)
-                    else:                        
-                        fig = px.scatter(df_geos, x=x_ax1, y=y_ax1, color=z_ax1, **aa_colours(df_geos, z_ax1), title="",width=500, height=500, opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis)
-                    st.plotly_chart(fig, width="content")     
+                if z_ax1 == "Probability density plot":
+                    fig = px.density_contour(df_geos, x=x_ax1, y=y_ax1, title="", height=CORR_HEIGHT)
+                    fig.update_traces(contours_coloring="fill", contours_showlabels = True)
+                else:
+                    fig = px.scatter(df_geos.assign(residue=residue_label(df_geos)), x=x_ax1, y=y_ax1, color=z_ax1, **aa_colours(df_geos, z_ax1), title="", height=CORR_HEIGHT, opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis,
+                                     hover_name="residue", hover_data={"pdb_code": True})
+                st.plotly_chart(fig, width="stretch")
+                missing_caption(df_geos)
                 
 def rama_fig(df, title, hue, img, df_all):
-    fig = px.scatter(df, x="C-1:N:CA:C", y="N:CA:C:N+1", color=hue, **aa_colours(df_all, hue), title="", opacity=0.6, color_continuous_scale="temps")
+    fig = px.scatter(df.assign(residue=residue_label(df)), x="C-1:N:CA:C", y="N:CA:C:N+1", color=hue, **aa_colours(df_all, hue), title="", opacity=0.6, color_continuous_scale="temps",
+                     hover_name="residue", hover_data={"pdb_code": True})
     fig.update_layout(title=title, autosize=False,
         xaxis=dict(zeroline=False, domain=[0, 0.85], showgrid=False, range=[-180, 180]),
         yaxis=dict(zeroline=False, domain=[0, 0.85], showgrid=False, range=[-180, 180]),
@@ -95,9 +128,11 @@ def geo_plot_ramachandran(df_geos, headings=True, button=True):
     imgs = {f: Image.open(cfg.STATIC + f) for f in ["rama_all.png", "rama_pro.png", "rama_gly.png"]}
     if df_geos is None or len(df_geos.index) == 0:
         return
+    df_missing = df_geos
+    df_geos = df_geos.dropna(subset=["C-1:N:CA:C", "N:CA:C:N+1"])
     if headings:
         st.write("### Overlay Ramachandran")
-    ax_colsZ = [c for c in ["aa","pdb_code","resolution","chain","rid","bf_C-1:N:CA:C","bf_N:CA:C:N+1"] if c in df_geos.columns]
+    ax_colsZ = [c for c in ["aa","dssp","altlocs","pdb_code","resolution","chain","rid","bf_C-1:N:CA:C","bf_N:CA:C:N+1"] if c in df_geos.columns]
     pdbs = sorted(set(df_geos["pdb_code"]))
     sets = [("All structures", df_geos)] if len(pdbs) > 1 else []
     sets += [(pdb, df_geos[df_geos.pdb_code == pdb]) for pdb in pdbs]
@@ -127,6 +162,7 @@ def geo_plot_ramachandran(df_geos, headings=True, button=True):
             with cols[1]:
                 for panel, f, d in rama_panels(df):
                     st.plotly_chart(rama_fig(d, f"{panel}, {name} ({len(d.index)})", hue, imgs[f], df_geos), width="content")
+        missing_caption(df_missing)
 
 
 def space_plot(df_atoms, headings=True, button=True):
@@ -177,6 +213,7 @@ def space_plot(df_atoms, headings=True, button=True):
         df_use = df_use.reset_index()
         if pdb != "all":
             df_use = df_atoms[df_atoms['pdb_code'] == pdb]
+        df_use = df_use.assign(residue=residue_label(df_use) + " " + df_use["atom"].astype(str))
         if not button or st.button("Calculate geo plot"):                    
             cols = st.columns([1,5,1])
             with cols[1]:                
@@ -214,21 +251,26 @@ def space_plot(df_atoms, headings=True, button=True):
                     st.plotly_chart(fig, width="content")
                 elif dim == "2d":
                     fig = px.scatter(df_use, x=x_ax1, y=y_ax1, color=h_ax1, **aa_colours(df_use, h_ax1), title="",width=500, height=500, 
-                                     opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis)                        
+                                     opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis, hover_name="residue")
                     st.plotly_chart(fig, width="content")
                 else:
                     # Check if the hue column is categorical or numeric
                     if not pd.api.types.is_numeric_dtype(df_use[h_ax1]):
                         # Use discrete colors for categorical data
                         fig = px.scatter_3d(df_use, x=x_ax1, y=y_ax1, z=z_ax1, color=h_ax1, **aa_colours(df_use, h_ax1), title="",
-                            width=500, height=500, opacity=0.5)
+                            width=500, height=500, opacity=0.5, hover_name="residue")
                     else:
                         # Use continuous color scale for numeric data
                         fig = px.scatter_3d(df_use, x=x_ax1, y=y_ax1, z=z_ax1, color=h_ax1,title="",
                             width=500, height=500, opacity=0.5,
-                            color_continuous_scale="Sunset_r")
+                            color_continuous_scale="Sunset_r", hover_name="residue")
                     fig.update_traces(marker=dict(size=3,line=dict(width=0,color='silver')),selector=dict(mode='markers'))
                     st.plotly_chart(fig, width="content")
+
+def info_chain(info, i):
+    parts = info.strip("()").split(")(")
+    return parts[i].split("|")[0] if i < len(parts) else ""
+
 
 def info_atom(info, i):
     # info is "(chain|aa|rid|atom|no)(chain|aa|rid|atom|no)": give one atom as "chain A THR 1 CA"
@@ -241,6 +283,17 @@ def info_atom(info, i):
     return f"chain {f[0]} {f[1]} {f[2]} {f[3]}"
 
 
+TICK_EVERY = 5
+CONTACT_HEIGHT = 1100
+
+
+def residue_names(df):
+    names = {}
+    for rid, aa in zip(df["rid"], df["aa"]):
+        names.setdefault(int(rid), aa)
+    return names
+
+
 def contact_plot(df_geo, headings=True, button=True):
     cfg.init()
     if df_geo is None or len(df_geo.index) == 0:
@@ -250,6 +303,13 @@ def contact_plot(df_geo, headings=True, button=True):
     geo = [c[5:] for c in df_geo.columns if c.startswith("info_")][0]
     # the measure is long, so its columns are renamed to "distance"
     df_geo = df_geo.rename(columns={c: c.replace(geo, "distance") for c in df_geo.columns})
+    off = st.session_state.get("chain_off", set())
+    if len(off) > 0:
+        partner = [f"{p} {info_chain(i, 1)}" for p, i in zip(df_geo["pdb_code"], df_geo["info_distance"])]
+        df_geo = df_geo[[c not in off for c in partner]]
+        if len(df_geo.index) == 0:
+            st.caption("No contacts between the chosen chains.")
+            return
     ax_colsZ = plot_cols(df_geo)
     cols = st.columns([1,6,6,1])
     with cols[1]:
@@ -262,25 +322,28 @@ def contact_plot(df_geo, headings=True, button=True):
     if pdb != "all":
         df_geo = df_geo[df_geo["pdb_code"] == pdb]
     if not button or st.button("Calculate geo plot"):
-        cols = st.columns([1,5,1])
-        with cols[1]:
-            df_geo = df_geo.assign(atom1=df_geo["info_distance"].map(lambda i: info_atom(i, 0)),
-                                    atom2=df_geo["info_distance"].map(lambda i: info_atom(i, 1)))
-            custom = ["pdb_code", "atom1", "atom2", "distance"]
-            hover = "%{customdata[0]}<br>residue %{x}: %{customdata[1]}<br>contact residue %{y}: %{customdata[2]}<br>distance %{customdata[3]:.2f} Å"
-            if hue not in custom:
-                custom.append(hue)
-                hover += "<br>" + hue + " %{customdata[4]}"
-            fig = px.scatter(df_geo, x="rid", y="rid2_distance", color=hue, **aa_colours(df_all, hue), title="",
-                             opacity=0.7, color_continuous_scale=px.colors.sequential.Agsunset, custom_data=custom)
-            fig.update_traces(hovertemplate=hover + "<extra></extra>")
-            lo = min(min(df_geo["rid"]), min(df_geo["rid2_distance"]))
-            hi = max(max(df_geo["rid"]), max(df_geo["rid2_distance"]))
-            fig.update_layout(title=f"Contact map ({len(df_geo.index)})", autosize=False, height=800, width=800,
-                              hovermode="closest", showlegend=True,
-                              xaxis=dict(zeroline=False, showgrid=False, range=(lo, hi), title="residue"),
-                              yaxis=dict(zeroline=False, showgrid=False, range=(lo, hi), title="contact residue", scaleanchor="x", scaleratio=1))
-            st.plotly_chart(fig, width="content")
+        df_geo = df_geo.assign(atom1=df_geo["info_distance"].map(lambda i: info_atom(i, 0)),
+                                atom2=df_geo["info_distance"].map(lambda i: info_atom(i, 1)))
+        custom = ["pdb_code", "atom1", "atom2", "distance"]
+        hover = "%{customdata[0]}<br>residue: %{customdata[1]}<br>contact: %{customdata[2]}<br>distance %{customdata[3]:.2f} Å"
+        if hue not in custom:
+            custom.append(hue)
+            hover += "<br>" + hue + " %{customdata[4]}"
+        fig = px.scatter(df_geo, x="rid", y="rid2_distance", color=hue, **aa_colours(df_all, hue), title="",
+                         opacity=0.7, color_continuous_scale=px.colors.sequential.Agsunset, custom_data=custom)
+        fig.update_traces(hovertemplate=hover + "<extra></extra>")
+        lo = int(min(min(df_geo["rid"]), min(df_geo["rid2_distance"])))
+        hi = int(max(max(df_geo["rid"]), max(df_geo["rid2_distance"])))
+        names = residue_names(df_geo.sort_values("pdb_code"))
+        ticks = list(range(lo, hi + 1, TICK_EVERY))
+        labels = [f"{names[t]} {t}" if t in names else str(t) for t in ticks]
+        fig.update_layout(title=dict(text=f"Contact map ({len(df_geo.index)})", y=0.995), height=CONTACT_HEIGHT,
+                          hovermode="closest", showlegend=True, margin=dict(t=130),
+                          xaxis=dict(zeroline=False, showgrid=False, range=(lo - 0.5, hi + 0.5), title="residue", side="top",
+                                     tickvals=ticks, ticktext=labels, tickangle=-90),
+                          yaxis=dict(zeroline=False, showgrid=False, range=(hi + 0.5, lo - 0.5), title="contact residue",
+                                     tickvals=ticks, ticktext=labels, scaleanchor="x", scaleratio=1))
+        st.plotly_chart(fig, width="stretch")
 
 # taken from 18.3. STRUCTURE QUALITY AND TARGET PARAMETERS
 # Table 18.3.2.3. Bond lengths (  ̊ A) and angles (°) of peptide backbone fragments

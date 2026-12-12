@@ -1,4 +1,5 @@
 # 2026-12-12	ralcraft	Imports use renamed packages (structure, geometry, space, density)
+# 2026-12-12	ralcraft	max_value caps the 2D slice colours at a density value
 #####################################################################
 #RSA 17/03/23
 #This helper function makes it easier to plot for demonstrations and examples, paritclarly on the colab page
@@ -136,7 +137,8 @@ class MapPlotHelp(object):
                            title="Map-Plane Plot 2d",
                            samples=-1,width=-1,
                            transparency="no",
-                           plotwidth=2079):
+                           plotwidth=2079,
+                           max_value=None):
         #https://plotly.com/python/3d-isosurface-plots/
         vals = vals2d.tolist()
         fig = make_subplots(
@@ -153,7 +155,7 @@ class MapPlotHelp(object):
         # quartiles
 
         # Flatten to 1D and find percentile
-        absmin,absmax,d0,d1,d2 = self.__get_levels__(vals,min_percent,max_percent)
+        absmin,absmax,d0,d1,d2 = self.__get_levels__(vals,min_percent,max_percent,max_value)
         contours = abs((absmax-absmin)/levels)
         #print("absmin:", absmin)
         #print("absmax:", absmax)
@@ -273,13 +275,15 @@ class MapPlotHelp(object):
 
         return data_scatter
 
-    def __get_levels__(self,values,min_percent=0, max_percent=100):
+    def __get_levels__(self,values,min_percent=0, max_percent=100, max_value=None):
 
         per_min = np.percentile(values, min_percent)    # 5th percentile   else:
         per_max = np.percentile(values, max_percent)  # 95th percentile
 
         actual_min = float(np.min(values))
         actual_max = float(np.max(values))
+        if max_value is not None:
+            per_max = min(max_value, actual_max)
 
         #print(f"Actual min: {actual_min}, Actual max: {actual_max}")
         #print(f"Requested percentiles: {min_percent}th percentile = {per_min}, {max_percent}th percentile = {per_max}")

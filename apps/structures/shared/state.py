@@ -1,6 +1,7 @@
 # 2026-12-12	ralcraft	alphafold_latest from stru loader
 # 2026-12-12	ralcraft	structure_link: PDBe or AlphaFold DB page for a structure
 # 2026-12-12	ralcraft	Imports use renamed packages (structure, geometry, space, density)
+# 2026-12-12	ralcraft	chain_off: chains hidden from results
 import requests
 from streamlit import session_state as ss
 from plumb.structure import loader as pl
@@ -30,6 +31,8 @@ def init():
         ss.chosen_version = 0
     if "editing" not in ss:
         ss.editing = False
+    if "chain_off" not in ss:
+        ss.chain_off = set()
     af_version()
 
 

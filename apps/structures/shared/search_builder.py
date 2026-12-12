@@ -1,7 +1,9 @@
 # 2026-12-12	ralcraft	Iron preset uses element FE
+# 2026-12-12	ralcraft	AA_LAYOUT from plumb.geometry.aa_layout
+# 2026-12-12	ralcraft	Search distance slider up to 20 Å
 import streamlit as st
 from streamlit import session_state as ss
-from shared.aa_layout import AA_LAYOUT
+from plumb.geometry.aa_layout import AA_LAYOUT
 
 AAS = sorted(AA_LAYOUT.keys())
 BACKBONE = ["N", "CA", "C", "O"]
@@ -126,7 +128,7 @@ def builder(mode):
     with cols[2]:
         if mode != "contacts":
             st.checkbox("Limit the distance", key=p + "limit", on_change=save, args=(p + "limit",))
-    cols[3].slider("Distance (Å)", 0.0, 12.0, step=0.1, key=p + "dis", on_change=save, args=(p + "dis",), disabled=not ss[p + "limit"])
+    cols[3].slider("Distance (Å)", 0.0, 20.0, step=0.1, key=p + "dis", on_change=save, args=(p + "dis",), disabled=not ss[p + "limit"])
     c = {k: ss[p + k] for k in DEFAULTS[mode]}
     err = problem(c)
     m = "" if err != "" else search(c)

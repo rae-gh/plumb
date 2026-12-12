@@ -1,3 +1,4 @@
+# 2026-12-12	ralcraft	Moved from apps/structures/shared to the library
 # Side chain layouts from the PDBe 2D drawings of the chemical components (pdbechem_v2, *_400_names.svg),
 # with atom names from the PDB Chemical Component Dictionary. Made by scripts/make_aa_layout.py.
 # Positions are relative to CA with CB straight up; the picker flips them for residues drawn downwards.
