@@ -3,6 +3,7 @@
 # 2026-12-12	ralcraft	Show measure errors (e.g. two multi-match) instead of a traceback
 # 2026-12-12	ralcraft	Results filtered by the sidebar chain filter
 # 2026-12-12	ralcraft	Chains chosen per structure (pdb chain), read when a structure is added
+# 2026-12-12	ralcraft	maker_atoms can leave the table for the page to show
 import streamlit as st
 from plumb.structure.loader import load_structure
 from plumb.geometry import maker as gg
@@ -101,7 +102,7 @@ def maker_geos(ls_structures, ls_geos, result_key, headings=True, label="Calcula
             st.dataframe(df_geos)
     return df_geos
 #--------------------------------------------------------------------
-def maker_atoms(ls_structures, result_key, headings=True, label="Calculate dataframe"):
+def maker_atoms(ls_structures, result_key, headings=True, label="Calculate dataframe", show=True):
     cfg.init()
     df_atoms = st.session_state.get(result_key)
     if len(ls_structures) == 0 or len(ls_structures[0]) == 0:
@@ -118,7 +119,7 @@ def maker_atoms(ls_structures, result_key, headings=True, label="Calculate dataf
             df_atoms = df_atoms.rename(columns={"pdbCode":"pdb_code"})
     st.session_state[result_key] = df_atoms
     df_atoms = chain_filtered(df_atoms)
-    if df_atoms is not None and len(df_atoms.index) > 0:
+    if show and df_atoms is not None and len(df_atoms.index) > 0:
         with st.expander("Expand (x,y,z) dataframe"):
             st.dataframe(df_atoms)
     return df_atoms

@@ -18,7 +18,7 @@ pip install -e ".[dev]"
 pip check
 ```
 
-This installs the PLUMB library from `src/plumb/` in editable mode, so code changes show up without reinstalling, together with the app's packages and pytest (the `dev` extra in `pyproject.toml`, which includes the `app` extra). All dependencies are listed in `pyproject.toml`: the Dockerfiles install `.[app]`, and `requirements.txt` is the single line `.[app]` for Streamlit Cloud. `pip check` should report no broken requirements.
+This installs the PLUMB library from `src/plumb/` in editable mode, so code changes show up without reinstalling, together with the app's packages and pytest (the `dev` extra in `pyproject.toml`, which includes the `app` extra). All dependencies are listed in `pyproject.toml`: the Dockerfiles install `.[app]`. `pip check` should report no broken requirements.
 
 ## 3. Check the library is the local one
 

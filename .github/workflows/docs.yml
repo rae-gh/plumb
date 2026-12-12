@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - run: pip install "mkdocs<2" "mkdocs-material<10"
       - run: mkdocs build --strict
       - uses: actions/upload-pages-artifact@v3

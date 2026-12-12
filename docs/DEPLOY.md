@@ -6,7 +6,6 @@ PLUMB and FATHOM each run from their own Docker image, built from `apps/structur
 
 | Host | Status | Notes |
 |---|---|---|
-| Streamlit Community Cloud | Temporary link: plumb-bio.streamlit.app | Slow (small shared CPU and memory, sleeps when idle), data folder wiped on restart. Builds from `requirements.txt`, not the Docker image. |
 | Render | Current: plumb-3wcb.onrender.com | Builds from `apps/structures/Dockerfile` and redeploys on every push to `main`. |
 | Birkbeck, ShinyProxy | Target for the NAR paper | One container per user, so even the disk is private to that user and gone when they leave. |
 | Azure | Fallback | A container behind our own domain. |

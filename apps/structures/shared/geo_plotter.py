@@ -7,11 +7,29 @@
 # 2026-12-12	ralcraft	Contact map hides contacts to unchosen chains
 # 2026-12-12	ralcraft	Correlations plot uses the full page width
 # 2026-12-12	ralcraft	Ramachandran hue can be dssp or altlocs
+# 2026-12-12	ralcraft	Differences plot: x, y and hue from the difference table
+# 2026-12-12	ralcraft	3D view of superposed CA traces
+# 2026-12-12	ralcraft	3D view coloured by CA distance to the reference
+# 2026-12-12	ralcraft	CA-trace 3D view removed; Atom Map shows superposition
+# 2026-12-12	ralcraft	Atom Map can show all structures together
+# 2026-12-12	ralcraft	Reference and atoms with no value drawn in grey, apart from the colour scale
+# 2026-12-12	ralcraft	Atom Map plot uses the full page width
+# 2026-12-12	ralcraft	Atoms with no match in the reference drawn fainter
+# 2026-12-12	ralcraft	Atom Map hue defaults to ca_dist with several structures
+# 2026-12-12	ralcraft	Atom Map structures chosen with a multiselect, all by default
+# 2026-12-12	ralcraft	Text hues with missing values (e.g. ref_chain) show as 'no value'
+# 2026-12-12	ralcraft	Reference atoms with a match drawn faint, not the unmatched atoms
+# 2026-12-12	ralcraft	Element hue: standard colours, sizes scaled by atomic weight
+# 2026-12-12	ralcraft	Atom Map legend symbols and text larger
+# 2026-12-12	ralcraft	Hydrogens more opaque on the Atom Map
+# 2026-12-12	ralcraft	Hydrogens: faint grey outline, almost clear fill
+# 2026-12-12	ralcraft	Hydrogens: small white dots, no outline, so they do not hide the structure
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objs as go
 from shared import config as cfg
+from plumb.structure import elements
 import numpy as np
 import math
 
@@ -31,6 +49,8 @@ def col_label(col):
 
 
 CORR_HEIGHT = 700
+MATCHED_REF_OPACITY = 0.12
+H_SIZE = 1.2
 
 
 def plot_cols(df):
@@ -44,7 +64,7 @@ def aa_colours(df, hue):
     if hue != "aa":
         if hue not in df.columns or pd.api.types.is_numeric_dtype(df[hue]):
             return {}
-        order = sorted(set(df[hue].astype(str)))
+        order = sorted({str(v) for v in df[hue]})
         pal = px.colors.qualitative.Dark24
         return dict(color_discrete_map={v: pal[i % len(pal)] for i, v in enumerate(order)}, category_orders={hue: order})
     order = AAS + sorted(set(df["aa"]) - set(AAS))
@@ -104,6 +124,28 @@ def geo_plot(df_geos, headings=True, button=True):
                 st.plotly_chart(fig, width="stretch")
                 missing_caption(df_geos)
                 
+def diff_plot(df_diff):
+    if df_diff is None or len(df_diff.index) == 0:
+        return
+    df = df_diff.assign(pair=df_diff["pdb_code_1"] + " vs " + df_diff["pdb_code_2"])
+    ax_cols = [c for c in df.columns if c not in ["pdb_code_1", "pdb_code_2"]]
+    ax_colsZ = ["Probability density plot"] + ax_cols
+    diffs = [c for c in ax_cols if c.startswith("d_")]
+    x_def = diffs[0] if len(diffs) > 0 else "rid"
+    y_def = diffs[1] if len(diffs) > 1 else "rid"
+    cols = st.columns([1,2,2,2,1])
+    x_ax = cols[1].selectbox("x-axis", ax_cols, index=ax_cols.index(x_def), key="diff_x")
+    y_ax = cols[2].selectbox("y-axis", ax_cols, index=ax_cols.index(y_def), key="diff_y")
+    z_ax = cols[3].selectbox("z-axis (hue)", ax_colsZ, index=ax_colsZ.index("pair"), key="diff_z")
+    if z_ax == "Probability density plot":
+        fig = px.density_contour(df, x=x_ax, y=y_ax, title="", height=CORR_HEIGHT)
+        fig.update_traces(contours_coloring="fill", contours_showlabels=True)
+    else:
+        fig = px.scatter(df.assign(residue=residue_label(df)), x=x_ax, y=y_ax, color=z_ax, **aa_colours(df, z_ax), title="", height=CORR_HEIGHT, opacity=0.7,
+                         color_continuous_scale=px.colors.sequential.Viridis, hover_name="residue", hover_data={"pair": True})
+    st.plotly_chart(fig, width="stretch")
+
+
 def rama_fig(df, title, hue, img, df_all):
     fig = px.scatter(df.assign(residue=residue_label(df)), x="C-1:N:CA:C", y="N:CA:C:N+1", color=hue, **aa_colours(df_all, hue), title="", opacity=0.6, color_continuous_scale="temps",
                      hover_name="residue", hover_data={"pdb_code": True})
@@ -165,7 +207,7 @@ def geo_plot_ramachandran(df_geos, headings=True, button=True):
         missing_caption(df_missing)
 
 
-def space_plot(df_atoms, headings=True, button=True):
+def space_plot(df_atoms, headings=True, button=True, ref=None):
     cfg.init()
     if df_atoms is not None and len(df_atoms.index) > 0:
         if headings:
@@ -178,8 +220,8 @@ def space_plot(df_atoms, headings=True, button=True):
 
         cols = st.columns([2,2,1])
         with cols[0]:
-            #pdb = st.selectbox("pdb", ["all"] + list(df_atoms["pdb_code"].unique()),index=0)
-            pdb = st.selectbox("pdb", list(df_atoms["pdb_code"].unique()),index=0)
+            pdbs = list(df_atoms["pdb_code"].unique())
+            chosen = st.multiselect("pdb", pdbs, default=pdbs)
                                                                         
         if dim == "1d":
             st.write("Comparitive structures through 1d plots of distance, chain A")
@@ -207,65 +249,89 @@ def space_plot(df_atoms, headings=True, button=True):
             #else:
             x_ax1,y_ax1,z_ax1 = "x","y","z"
             with cols[1]:
-                h_ax1 = st.selectbox("hue",ax_colsZ,index=ax_colsZ.index("bfactor") if "bfactor" in ax_colsZ else 0, format_func=col_label)
+                h_def = "ca_dist" if "ca_dist" in ax_colsZ and df_atoms["pdb_code"].nunique() > 1 else "bfactor"
+                h_ax1 = st.selectbox("hue",ax_colsZ,index=ax_colsZ.index(h_def) if h_def in ax_colsZ else 0, format_func=col_label)
                 
-        df_use = df_atoms
-        df_use = df_use.reset_index()
-        if pdb != "all":
-            df_use = df_atoms[df_atoms['pdb_code'] == pdb]
-        df_use = df_use.assign(residue=residue_label(df_use) + " " + df_use["atom"].astype(str))
+        df_use = df_atoms[df_atoms['pdb_code'].isin(chosen)]
+        if len(df_use.index) == 0:
+            st.caption("Choose at least one structure.")
+            return
+        df_use = df_use.assign(residue=df_use["pdb_code"].astype(str) + " " + residue_label(df_use) + " " + df_use["atom"].astype(str))
         if not button or st.button("Calculate geo plot"):                    
-            cols = st.columns([1,5,1])
-            with cols[1]:                
-                if dim == "1d":
-                    df_ca = df_use.loc[df_use['atom'] == "CA"]
-                    df_ca = df_ca.loc[df_ca['chain'] == "A"]
-                    df_ca = df_ca.loc[df_ca['rid'] >= start_rid]
-                    df_ca = df_ca.loc[df_ca['rid'] <= end_rid]
-                    df_ca = df_ca[df_ca["pdb_code"].isin(matching_pdbs)]
-                    df_ca["magnitude"] = -1
-                    for idx, row in df_ca.iterrows():
-                        this_pdb = row["pdb_code"]                        
-                        if rid_val in list(df_ca.loc[df_ca['pdb_code'] == this_pdb]["rid"]):
-                            try:
-                                df_one = df_ca.loc[df_ca['pdb_code'] == this_pdb]
-                                df_two = df_one.loc[df_one['rid'] == rid_val]
-                                if len(df_two["x"]) > 1:
-                                    print(df_two)             
-                                root_x = float(df_two["x"])
-                                root_y = float(df_two["y"])
-                                root_z = float(df_two["z"])
-                                this_x = float(row["x"])
-                                this_y = float(row["y"])
-                                this_z = float(row["z"])
-                                magnitude = float(math.sqrt((root_x - this_x)*(root_x - this_x)+(root_y - this_y)*(root_y - this_y)+(root_z - this_z)*(root_z - this_z)))
-                                pd.options.mode.chained_assignment = None                                
-                                df_ca.loc[idx, 'magnitude'] = float(magnitude)
-                            except Exception  as e:
-                                print(e)
-                    df_ca = df_ca.loc[df_ca["magnitude"] >= 0]
-                    fig = px.scatter(df_ca, x="rid", y="pdb_code", color="magnitude",title=f"Magnitude from rid {rid_val}",width=500, height=500, opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis)                        
-                    fig.add_vline(x=rid_val, line_width=0.5, line_dash="dash", line_color="red")
-                    fig.update_xaxes(tickangle=45)
-                    fig.update_yaxes(tickangle=-15)
-                    st.plotly_chart(fig, width="content")
-                elif dim == "2d":
-                    fig = px.scatter(df_use, x=x_ax1, y=y_ax1, color=h_ax1, **aa_colours(df_use, h_ax1), title="",width=500, height=500, 
-                                     opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis, hover_name="residue")
-                    st.plotly_chart(fig, width="content")
+            if dim == "1d":
+                df_ca = df_use.loc[df_use['atom'] == "CA"]
+                df_ca = df_ca.loc[df_ca['chain'] == "A"]
+                df_ca = df_ca.loc[df_ca['rid'] >= start_rid]
+                df_ca = df_ca.loc[df_ca['rid'] <= end_rid]
+                df_ca = df_ca[df_ca["pdb_code"].isin(matching_pdbs)]
+                df_ca["magnitude"] = -1
+                for idx, row in df_ca.iterrows():
+                    this_pdb = row["pdb_code"]                        
+                    if rid_val in list(df_ca.loc[df_ca['pdb_code'] == this_pdb]["rid"]):
+                        try:
+                            df_one = df_ca.loc[df_ca['pdb_code'] == this_pdb]
+                            df_two = df_one.loc[df_one['rid'] == rid_val]
+                            if len(df_two["x"]) > 1:
+                                print(df_two)             
+                            root_x = float(df_two["x"])
+                            root_y = float(df_two["y"])
+                            root_z = float(df_two["z"])
+                            this_x = float(row["x"])
+                            this_y = float(row["y"])
+                            this_z = float(row["z"])
+                            magnitude = float(math.sqrt((root_x - this_x)*(root_x - this_x)+(root_y - this_y)*(root_y - this_y)+(root_z - this_z)*(root_z - this_z)))
+                            pd.options.mode.chained_assignment = None                                
+                            df_ca.loc[idx, 'magnitude'] = float(magnitude)
+                        except Exception  as e:
+                            print(e)
+                df_ca = df_ca.loc[df_ca["magnitude"] >= 0]
+                fig = px.scatter(df_ca, x="rid", y="pdb_code", color="magnitude",title=f"Magnitude from rid {rid_val}",width=500, height=500, opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis)                        
+                fig.add_vline(x=rid_val, line_width=0.5, line_dash="dash", line_color="red")
+                fig.update_xaxes(tickangle=45)
+                fig.update_yaxes(tickangle=-15)
+                st.plotly_chart(fig, width="content")
+            elif dim == "2d":
+                fig = px.scatter(df_use, x=x_ax1, y=y_ax1, color=h_ax1, **aa_colours(df_use, h_ax1), title="",width=500, height=500, 
+                                 opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis, hover_name="residue")
+                st.plotly_chart(fig, width="content")
+            else:
+                # Check if the hue column is categorical or numeric
+                if not pd.api.types.is_numeric_dtype(df_use[h_ax1]):
+                    df_use = df_use.assign(**{h_ax1: df_use[h_ax1].fillna("no value").astype(str)})
+                    # Use discrete colors for categorical data
+                    colours = aa_colours(df_use, h_ax1)
+                    if h_ax1 == "element":
+                        colours = dict(color_discrete_map={e: elements.colour(e) for e in df_use["element"].unique()})
+                    fig = px.scatter_3d(df_use, x=x_ax1, y=y_ax1, z=z_ax1, color=h_ax1, **colours, title="",
+                        height=CORR_HEIGHT, opacity=0.5, hover_name="residue")
                 else:
-                    # Check if the hue column is categorical or numeric
-                    if not pd.api.types.is_numeric_dtype(df_use[h_ax1]):
-                        # Use discrete colors for categorical data
-                        fig = px.scatter_3d(df_use, x=x_ax1, y=y_ax1, z=z_ax1, color=h_ax1, **aa_colours(df_use, h_ax1), title="",
-                            width=500, height=500, opacity=0.5, hover_name="residue")
-                    else:
-                        # Use continuous color scale for numeric data
-                        fig = px.scatter_3d(df_use, x=x_ax1, y=y_ax1, z=z_ax1, color=h_ax1,title="",
-                            width=500, height=500, opacity=0.5,
-                            color_continuous_scale="Sunset_r", hover_name="residue")
-                    fig.update_traces(marker=dict(size=3,line=dict(width=0,color='silver')),selector=dict(mode='markers'))
-                    st.plotly_chart(fig, width="content")
+                    # Use continuous color scale for numeric data; the reference and atoms with no value are drawn apart in grey
+                    dist_hue = ref is not None and h_ax1 in ["ca_dist", "atom_dist"]
+                    is_ref = df_use["pdb_code"] == ref if dist_hue else pd.Series(False, index=df_use.index)
+                    no_value = df_use[h_ax1].isna() & ~is_ref
+                    df_val = df_use[~is_ref & ~no_value]
+                    key = ["ref_chain", "rid", "icode", "aa"] + (["atom"] if h_ax1 == "atom_dist" else [])
+                    matched = set(map(tuple, df_val[key].astype(str).to_numpy())) if dist_hue else set()
+                    ref_matched = is_ref & pd.Series([tuple(k) in matched for k in df_use[key].astype(str).to_numpy()], index=df_use.index) if dist_hue else is_ref
+                    fig = px.scatter_3d(df_val, x=x_ax1, y=y_ax1, z=z_ax1, color=h_ax1,title="",
+                        height=CORR_HEIGHT, opacity=0.5,
+                        color_continuous_scale="Sunset_r", hover_name="residue")
+                    for name, rows, colour, alpha in [(f"reference ({ref}), matched", df_use[ref_matched], "#c8c8c8", MATCHED_REF_OPACITY),
+                                                      (f"reference ({ref}), no match", df_use[is_ref & ~ref_matched], "#c8c8c8", 0.5),
+                                                      ("no value", df_use[no_value], "#555555", 0.5)]:
+                        if len(rows.index) > 0:
+                            fig.add_trace(go.Scatter3d(x=rows[x_ax1], y=rows[y_ax1], z=rows[z_ax1], mode="markers", name=name, opacity=alpha,
+                                                       marker=dict(color=colour), text=rows["residue"], hovertemplate="%{text}<extra></extra>"))
+                    fig.update_layout(showlegend=True, legend=dict(x=0, y=1))
+                fig.update_traces(marker=dict(size=3,line=dict(width=0,color='silver')),selector=dict(mode='markers'))
+                if h_ax1 == "element":
+                    for t in fig.data:
+                        if t.name in set(df_use["element"].astype(str)):
+                            t.marker.size = elements.size(t.name)
+                            if t.name.upper() == "H":
+                                t.marker.size = H_SIZE
+                fig.update_layout(scene=dict(aspectmode="data"), margin=dict(l=0, r=0, t=0, b=0), legend=dict(itemsizing="constant", font=dict(size=14)))
+                st.plotly_chart(fig, width="stretch")
 
 def info_chain(info, i):
     parts = info.strip("()").split(")(")
