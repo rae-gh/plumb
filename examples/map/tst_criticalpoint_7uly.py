@@ -1,4 +1,5 @@
 #! /usr/bin/env python
+# 2026-12-12	ralcraft	Imports use renamed packages (structure, geometry, space, density)
 
 import sys
 from pathlib import Path
@@ -6,11 +7,11 @@ import sys
 DATADIR = str(Path(__file__).resolve().parent.parent.parent )+ "/data/"
 CODEDIR = str(Path(__file__).resolve().parent.parent.parent )+ ""
 sys.path.append(CODEDIR)
-from plumb.dmap import mapsmanager as mman
-from plumb.vxyz import vectorthree as v3
-import plumb.dmap.mapsmanager as mman
-import plumb.dmap.mapfunctions as mfun
-import plumb.dmap.mapplothelp as mph
+from plumb.density import mapsmanager as mman
+from plumb.space import vectorthree as v3
+import plumb.density.mapsmanager as mman
+import plumb.density.mapfunctions as mfun
+import plumb.density.mapplothelp as mph
 
   # An example laplacian in peptide bonds in 7uly an electron crystallography structure
 ###### Edit the pdb and the atoms ######

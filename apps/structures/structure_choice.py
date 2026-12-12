@@ -1,3 +1,5 @@
+# 2026-12-12	ralcraft	alphafold_latest from stru loader
+# 2026-12-12	ralcraft	Imports use renamed packages (structure, geometry, space, density)
 import streamlit as st
 from streamlit import session_state as ss
 import json
@@ -8,7 +10,7 @@ import pandas as pd
 from shared import config as cfg
 from shared import header as hd
 from shared import state
-from plumb.geom import pdbloader as pl
+from plumb.structure import loader as pl
 
 hd.header("Structure Choice")
 cfg.init()

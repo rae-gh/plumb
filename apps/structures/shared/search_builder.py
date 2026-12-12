@@ -1,3 +1,4 @@
+# 2026-12-12	ralcraft	Iron preset uses element FE
 import streamlit as st
 from streamlit import session_state as ss
 from shared.aa_layout import AA_LAYOUT
@@ -20,7 +21,7 @@ PRESETS = {
     "contacts": {
         "CA contacts": "CA[aa|20]:{CA&2@i}[dis|0.5><10,aa|20]",
         "Backbone H-bonds": "N:{O&2@i}[dis|2.5><3.5]",
-        "Iron sites": "(F):(N,O,S&1@i)[dis|1.5><3,aa|20]",
+        "Iron sites": "(FE):(N,O,S&1@i)[dis|1.5><3,aa|20]",
     },
 }
 DEFAULTS = {

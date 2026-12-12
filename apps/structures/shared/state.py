@@ -1,6 +1,9 @@
+# 2026-12-12	ralcraft	alphafold_latest from stru loader
+# 2026-12-12	ralcraft	structure_link: PDBe or AlphaFold DB page for a structure
+# 2026-12-12	ralcraft	Imports use renamed packages (structure, geometry, space, density)
 import requests
 from streamlit import session_state as ss
-from plumb.geom import pdbloader as pl
+from plumb.structure import loader as pl
 
 AF_API = "https://alphafold.ebi.ac.uk/api/prediction/P04637"
 AF_DEFAULT = 6
@@ -88,6 +91,15 @@ def add_upload(name, text, cif):
     ss.uploads[name] = {"text": text, "cif": cif}
     if name not in ss.ls_structures:
         set_structures(ss.ls_structures + [name])
+
+
+def structure_link(s):
+    if s.startswith("upload:"):
+        return ""
+    code = s.split(".")[0]
+    if code.upper().startswith("AF-"):
+        return "https://alphafold.ebi.ac.uk/entry/" + code[3:].split("-F")[0]
+    return "https://www.ebi.ac.uk/pdbe/entry/pdb/" + code.lower()
 
 
 def latest_if_af(s):

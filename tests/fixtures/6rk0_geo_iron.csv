@@ -1,0 +1,3 @@
+pdb_code,resolution,aa,altlocs,dssp,chain,rid,icode,"(FE):(N,O,S&1@i)[dis|1.5><3,aa|20]","info_(FE):(N,O,S&1@i)[dis|1.5><3,aa|20]","motif_(FE):(N,O,S&1@i)[dis|1.5><3,aa|20]","occ_(FE):(N,O,S&1@i)[dis|1.5><3,aa|20]","bf_(FE):(N,O,S&1@i)[dis|1.5><3,aa|20]","rid2_(FE):(N,O,S&1@i)[dis|1.5><3,aa|20]","rid3_(FE):(N,O,S&1@i)[dis|1.5><3,aa|20]","rid4_(FE):(N,O,S&1@i)[dis|1.5><3,aa|20]"
+6rk0,0.99,HEM,"A:HEM,B:HEM",,A,301,,2.004393923359376,(A|HEM|301|FE|1743)(A|HIS|70|NE2|509),HEM|HIS,0.8899999856948853,9.070000171661377,70,0,0
+6rk0,0.99,HEM,"A:HEM,B:HEM",,B,405,,2.0109231710833684,(B|HEM|405|FE|3886)(B|HIS|70|NE2|2536),HEM|HIS,0.5900000035762787,8.760000228881836,70,0,0

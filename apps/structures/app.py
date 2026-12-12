@@ -1,3 +1,4 @@
+# 2026-12-12	ralcraft	Sidebar structures link to PDBe or AlphaFold DB
 import streamlit as st
 from streamlit import session_state as ss
 from shared import config as cfg
@@ -42,7 +43,8 @@ with st.sidebar:
             st.button("Cancel", on_click=state.edit_cancel, width="stretch")
         else:
             for s in ss.ls_structures:
-                st.caption(s)
+                link = state.structure_link(s)
+                st.caption(f"[{s}]({link})" if link else s)
             if len(ss.ls_structures) > 0:
                 st.button("Edit", on_click=state.edit_start, width="stretch")
             if st.button("Search", width="stretch"):

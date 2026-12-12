@@ -1,6 +1,5 @@
+# 2026-12-12	ralcraft	Removed unused old loader and geometry imports
 import streamlit as st
-from plumb.geom import pdbloader as pl
-from plumb.geom import pdbgeometry as pg
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objs as go

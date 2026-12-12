@@ -1,8 +1,10 @@
+# 2026-12-12	ralcraft	Shorthands from new geometry module
+# 2026-12-12	ralcraft	Imports use renamed packages (structure, geometry, space, density)
 import streamlit as st
 from streamlit import session_state as ss
 import plotly.graph_objects as go
 from shared.aa_layout import AA_LAYOUT
-from plumb.geom.pdbgeometry import SHORTHANDS
+from plumb.geometry.maker import SHORTHANDS
 
 PLUM = "#7a3a7a"
 GREY = "#a89fae"

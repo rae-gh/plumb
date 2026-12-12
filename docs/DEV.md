@@ -4,10 +4,10 @@ All commands are run from the top `plumb/` folder, because the app uses paths li
 
 ## 1. Create a fresh environment
 
-Use Python 3.12. Biopython 1.81 is built from source on 3.12, so the Xcode command line tools (or another C compiler) must be installed.
+Use Python 3.13.
 
 ```bash
-conda create -n plumb python=3.12 -y
+conda create -n plumb python=3.13 -y
 conda activate plumb
 ```
 
@@ -23,10 +23,10 @@ This installs the PLUMB library from `src/plumb/` in editable mode, so code chan
 ## 3. Check the library is the local one
 
 ```bash
-python -c "import plumb.geom; print(plumb.geom.__file__)"
+python -c "import plumb.geometry; print(plumb.geometry.__file__)"
 ```
 
-The path must be inside `plumb/src/plumb/geom/`, never a `maptial` folder.
+The path must be inside `plumb/src/plumb/geometry/`, never a `maptial` folder.
 
 ## 4. Run the app
 
@@ -64,7 +64,6 @@ It opens at http://localhost:8502. Stop it with Ctrl+C.
 
 Docker uses 8502 so it can run alongside a local `streamlit run` on 8501. In `-p 8502:8501`, the first number is the port on your Mac and the second is the port inside the container: change only the first.
 
-- The first build takes a few minutes: on Apple Silicon, Biopython 1.81 is compiled from source.
 - Rebuild after any code change; the image holds a copy of the code, not a link to it.
 - Downloaded structures and uploads live only inside the container and are gone when it stops.
 - `.dockerignore` keeps docs, examples, tests, old pages and locally downloaded structures out of the image.
@@ -82,7 +81,6 @@ docker run --rm -p 8502:8501 ghcr.io/rae-gh/plumb:latest
 
 - `ModuleNotFoundError: No module named 'plumb'`: the environment is not activated, or the install step was skipped. Run `conda activate plumb` and step 2 again.
 - `ModuleNotFoundError: No module named 'maptial'`: a file still imports the old library name; change it to `plumb`.
-- `requires a different Python`: the environment is not Python 3.12. Create it again as in step 1.
-- Biopython fails to build: install the Xcode command line tools with `xcode-select --install` and run step 2 again.
+- `requires a different Python`: the environment is not Python 3.13. Create it again as in step 1.
 - `Cannot connect to the Docker daemon`: Docker Desktop is not running. Start it and try again.
 - `port is already allocated`: something else is using 8502. Stop it, or pick another free port on the left, e.g. `-p 8503:8501`, and open http://localhost:8503.

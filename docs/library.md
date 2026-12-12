@@ -6,8 +6,8 @@ The web app is built on the same library, so anything the app calculates can be 
 
 ```python
 import os
-from plumb.geom import pdbloader as pl
-from plumb.geom import pdbgeometry as pg
+from plumb.structure.loader import load_structure
+from plumb.geometry import maker as gg
 
 DATADIR = "data/"
 os.makedirs(DATADIR, exist_ok=True)
@@ -18,17 +18,25 @@ measures = ["N:CA", "tau", "phi", "psi"]
 pobjs = []
 for pdb in structures:
     source = "alphafold" if pdb.startswith("AF-") else "ebi"
-    pla = pl.PdbLoader(pdb, DATADIR, cif=False, source=source)
-    pobjs.append(pla.load_pdb())
+    pobjs.append(load_structure(pdb, source=source, directory=DATADIR))
 
-gm = pg.GeometryMaker(pobjs)
+gm = gg.GeometryMaker(pobjs)
 df = gm.calculateGeometry(measures)
 print(df.head())
 ```
 
-`df` is a pandas dataframe with one row per residue and one column per measure, plus columns such as the amino acid and B-factor.
+`df` is a pandas dataframe with one row per residue and one column per measure, plus columns such as the chain, amino acid and B-factor. A measure that cannot be calculated for a residue, such as phi for the first residue, is left empty (NaN); `calculateGeometry(measures, complete=True)` keeps only residues that have every measure.
 
-`phi`, `psi`, `omega` and `tau` are shorthands for `C-1:N:CA:C`, `N:CA:C:N+1`, `CA:C:N+1:CA+1` and `N:CA:C`, in any case; their columns take the shorthand name. The list is in `plumb.geom.pdbgeometry.SHORTHANDS`.
+`phi`, `psi`, `omega` and `tau` are shorthands for `C-1:N:CA:C`, `N:CA:C:N+1`, `CA:C:N+1:CA+1` and `N:CA:C`, in any case; their columns take the shorthand name. The list is in `plumb.geometry.maker.SHORTHANDS`.
+
+## Choosing the model and alternate positions
+
+`load_structure` reads mmCIF by default (`fmt="pdb"` reads a PDB-format file). It uses model 1 and alternate position A; pass `model=` or `altloc=` to choose others. A residue without the requested letter uses the first letter it has.
+
+```python
+pobj = load_structure("1ejg", altloc="B")
+print(pobj.available_models(), pobj.available_altlocs())
+```
 
 ## Plot one measure against another
 

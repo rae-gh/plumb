@@ -1,3 +1,4 @@
+# 2026-12-12	ralcraft	Iron written (FE), elements from the file
 import streamlit as st
 from shared import config as cfg
 from shared import header as hd
@@ -60,13 +61,13 @@ st.write("""
 A search finds the atom to measure to, rather than naming it. The first atom is named as usual; the second is a search:
 
 - **{O,N}** searches for atoms by name: here any O or N.
-- **(O,N)** searches by element: any oxygen or nitrogen, including side chains, water and ligands. Iron is written **(F)**: PLUMB takes the element from the first letter of the atom name.
+- **(O,N)** searches by element: any oxygen or nitrogen, including side chains, water and ligands. Iron is written **(FE)**: elements are read from the structure file.
 - **&k** after the atoms means at least k residues away: &1 any other residue, &2 also skips the neighbours. Without it the search includes the atom's own residue, and the atom itself if it matches.
 - **@n** picks the next nearest: @1 is the 2nd nearest, @2 the 3rd. **@i** takes every match, not only the nearest, and needs a distance range.
 - Write **&** before **@**, e.g. {O&1@1}. The other order, {O@1&1}, fails.
 """)
 st.table({
-    "Search": ["N:{O&1}", "N:{O&2}", "N:{O,N&1}", "N:(O&1)", "N:{O&1@1}", "N:{O&2}[dis|2.5><3.5]", "SG:{SG&1}[dis|1.5><2.5]", "CA:{CA&2@i}[dis|0.5><8]", "OG[aa|SER]:{O,N&1}[dis|2.4><3.4]", "(F):(N,O,S&1@i)[dis|1.5><3,aa|20]"],
+    "Search": ["N:{O&1}", "N:{O&2}", "N:{O,N&1}", "N:(O&1)", "N:{O&1@1}", "N:{O&2}[dis|2.5><3.5]", "SG:{SG&1}[dis|1.5><2.5]", "CA:{CA&2@i}[dis|0.5><8]", "OG[aa|SER]:{O,N&1}[dis|2.4><3.4]", "(FE):(N,O,S&1@i)[dis|1.5><3,aa|20]"],
     "Meaning": [
         "the nearest O in another residue",
         "the nearest O at least 2 residues away",

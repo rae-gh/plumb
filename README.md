@@ -17,23 +17,23 @@ Documentation: [rae-gh.github.io/plumb](https://rae-gh.github.io/plumb/)
 pip install git+https://github.com/rae-gh/plumb
 ```
 
-In Python it is imported as `plumb`. It needs Python 3.8 to 3.12. It will also be on PyPI as `plumb-bio` (coming soon).
+In Python it is imported as `plumb`. It needs Python 3.8 to 3.13. It will also be on PyPI as `plumb-bio` (coming soon).
 
 ## Example
 
 ```python
-from plumb.geom import pdbloader as pl
-from plumb.geom import pdbgeometry as pg
+from plumb.structure.loader import load_structure
+from plumb.geometry import maker as gg
 
 structures = ["1ycs", "AF-P04637-F1"]
-pobjs = [pl.PdbLoader(s, source="alphafold" if s.startswith("AF-") else "ebi").load_pdb() for s in structures]
+pobjs = [load_structure(s, source="alphafold" if s.startswith("AF-") else "ebi") for s in structures]
 
-gm = pg.GeometryMaker(pobjs)
+gm = gg.GeometryMaker(pobjs)
 df = gm.calculateGeometry(["phi", "psi", "N:O", "N:{O&2}[dis|2.5><3.5]"])
 print(df.head())
 ```
 
-This loads a crystal structure and the latest AlphaFold model of p53, and returns a pandas dataframe with one row per residue: phi, psi, the N to O distance, and the nearest backbone hydrogen bond, with the amino acid, B-factor (pLDDT for AlphaFold) and the atoms matched. Structures are downloaded once to `~/.plumb/data`, or to the folder in `PLUMB_DATA_DIR`.
+This loads a crystal structure and the latest AlphaFold model of p53, and returns a pandas dataframe with one row per residue (a measure that cannot be calculated is left empty): phi, psi, the N to O distance, and the nearest backbone hydrogen bond, with the amino acid, B-factor (pLDDT for AlphaFold) and the atoms matched. Structures are downloaded once as mmCIF to `~/.plumb/data`, or to the folder in `PLUMB_DATA_DIR`.
 
 ## Writing measures
 

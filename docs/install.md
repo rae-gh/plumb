@@ -1,6 +1,6 @@
 # Install the library
 
-PLUMB needs Python 3.8 to 3.12.
+PLUMB needs Python 3.8 to 3.13.
 
 ## From GitHub
 
@@ -22,10 +22,9 @@ The package is called `plumb-bio`, but in Python it is imported as `plumb`.
 ## Settings
 
 - **Data folder:** downloaded structures are kept in `~/.plumb/data`. Set the `PLUMB_DATA_DIR` environment variable to use another folder.
-- **DSSP:** secondary structure in geometry tables is off. It needs the `mkdssp` program; switch it on with `PLUMB_USE_DSSP=1` or `plumb.USE_DSSP = True`.
 
 ## Check it works
 
 ```bash
-python -c "import plumb.geom; print('PLUMB is installed')"
+python -c "import plumb.geometry; print('PLUMB is installed')"
 ```

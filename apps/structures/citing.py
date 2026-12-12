@@ -1,3 +1,5 @@
+# 2026-12-12	ralcraft	gemmi and PyDSSP added to software references
+# 2026-12-12	ralcraft	Biopython removed from references, no longer used
 import streamlit as st
 from shared import config as cfg
 from shared import header as hd
@@ -29,7 +31,8 @@ st.write("""
 
 st.write("#### Software")
 st.write("""
-- Cock, P. J. A., et al. (2009). Biopython: freely available Python tools for computational molecular biology and bioinformatics. Bioinformatics, 25(11), 1422-1423. https://doi.org/10.1093/bioinformatics/btp163
+- Wojdyr, M. (2022). GEMMI: A library for structural biology. Journal of Open Source Software, 7(73), 4200. https://doi.org/10.21105/joss.04200. PLUMB reads mmCIF and PDB files with gemmi.
+- Minami, S. (2022). PyDSSP: a simplified implementation of DSSP (Version 0.9.2) [Computer software, MIT licence]. https://github.com/ShintaroMinami/PyDSSP. PLUMB includes its NumPy code to assign secondary structure (helix, strand, other), following Kabsch, W., & Sander, C. (1983). Dictionary of protein secondary structure: pattern recognition of hydrogen-bonded and geometrical features. Biopolymers, 22(12), 2577-2637. https://doi.org/10.1002/bip.360221211
 """)
 
 st.write("#### Methods and quotations")
