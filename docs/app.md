@@ -7,7 +7,8 @@ Open [plumb-3wcb.onrender.com](https://plumb-3wcb.onrender.com). No login or ins
 | Page | What it does |
 |---|---|
 | Structure Choice | Choose the structures to analyse: search by gene, search the PDB, or upload your own |
-| Validation | Compare geometry with Engh and Huber ideal values |
+| Ramachandran | Phi against psi over the Lovell et al. contours |
+| Engh & Huber | Compare bond lengths and angles with Engh and Huber ideal values |
 | Correlations | Plot any geometric measure against any other; measures can be typed, picked, built by clicking atoms, or found by a search |
 | Atom Map | Every atom of a structure in 3D, coloured by B-factor (pLDDT for AlphaFold models), amino acid, element and more |
 | Contact Map | Every pair of atoms within a distance: residue contacts, hydrogen-bond networks, metal sites; as a map or a plot |

@@ -7,6 +7,7 @@
 # 2026-12-12	ralcraft	Show hydrogens switch, off; when superposed only matched hydrogens
 # 2026-12-12	ralcraft	Show non-amino-acid residues (waters, ligands, ions) switch, off
 # 2026-12-12	ralcraft	The three switches side by side in three columns
+# 2026-12-12	ralcraft	Calculates straight away when opened from an ensemble example
 import pandas as pd
 import streamlit as st
 from streamlit import session_state as ss
@@ -56,7 +57,7 @@ if ss.get("atom_key") != key:
 
 # CALCULATION AND PLOT ###############################
 with calc_box:
-    df = dm.maker_atoms(structures, headings=False, result_key="atom_df", label="Calculate", show=False)
+    df = dm.maker_atoms(structures, headings=False, result_key="atom_df", label="Calculate", show=False, auto=ss.pop("atom_auto", False))
     if df is not None and len(df.index) > 0:
         codes = list(dict.fromkeys(df["pdb_code"]))
         if ss.get("atom_ref") not in codes + [NO_REF]:

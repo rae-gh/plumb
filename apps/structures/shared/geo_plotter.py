@@ -24,6 +24,14 @@
 # 2026-12-12	ralcraft	Hydrogens more opaque on the Atom Map
 # 2026-12-12	ralcraft	Hydrogens: faint grey outline, almost clear fill
 # 2026-12-12	ralcraft	Hydrogens: small white dots, no outline, so they do not hide the structure
+# 2026-12-13	ralcraft	PRO and GLY filter uses isin, no warnings
+# 2026-12-13	ralcraft	E&H single-structure plots keep their structure's colour
+# 2026-12-13	ralcraft	Ramachandran plots locked square whatever the legend width
+# 2026-12-13	ralcraft	Contact map element and element_from hues, from atom names
+# 2026-12-13	ralcraft	element_pair hue, e.g. FE–S, for contact maps
+# 2026-12-13	ralcraft	Atom Map view: 3D, or flat xy, yz, zx; unused 1d/2d code removed
+# 2026-12-13	ralcraft	Flat Atom Map views: bigger dots, element sizes scaled to match
+# 2026-12-13	ralcraft	Element hue: only C, N, O see-through, others solid
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -36,6 +44,33 @@ import math
 AAS = ["ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", "HIS", "ILE",
        "LEU", "LYS", "MET", "PHE", "PRO", "SER", "THR", "TRP", "TYR", "VAL"]
 AA_COLOURS = dict(zip(AAS, px.colors.qualitative.Dark24))
+# element from an atom name: the first letter, unless the name starts with one of these two-letter elements,
+# none of which begins a protein atom name; a lone ion named after itself (e.g. CA calcium) is that element
+TWO_LETTER = ["FE", "ZN", "MG", "MN", "CU", "NI", "CO", "NA", "CL", "BR", "SE", "MO", "AS", "AL", "LI", "SR", "BA",
+              "CS", "RB", "PT", "AU", "AG", "IR", "RU", "GD", "YB", "SM", "PB", "TL", "CR", "GA"]
+
+
+def element_of(atom, residue):
+    name = "".join(c for c in atom.upper() if c.isalpha())
+    if name == residue.upper():
+        return name
+    if name[:2] in TWO_LETTER:
+        return name[:2]
+    return name[:1]
+
+
+def info_element(info, i):
+    parts = info.strip("()").split(")(")
+    if i >= len(parts):
+        return ""
+    f = parts[i].split("|")
+    return element_of(f[3], f[1]) if len(f) >= 4 else ""
+
+
+def with_elements(df, info_col):
+    df = df.assign(element_from=df[info_col].map(lambda i: info_element(i, 0)),
+                   element=df[info_col].map(lambda i: info_element(i, 1)))
+    return df.assign(element_pair=df["element_from"] + "–" + df["element"])
 
 
 def col_label(col):
@@ -51,6 +86,10 @@ def col_label(col):
 CORR_HEIGHT = 700
 MATCHED_REF_OPACITY = 0.12
 H_SIZE = 1.2
+VIEWS = ["3D", "xy", "yz", "zx"]
+FLAT_SIZE = 6
+# only the common elements are see-through, so rarer atoms such as S and metals stand out
+SEE_THROUGH = ["C", "N", "O"]
 
 
 def plot_cols(df):
@@ -151,7 +190,7 @@ def rama_fig(df, title, hue, img, df_all):
                      hover_name="residue", hover_data={"pdb_code": True})
     fig.update_layout(title=title, autosize=False,
         xaxis=dict(zeroline=False, domain=[0, 0.85], showgrid=False, range=[-180, 180]),
-        yaxis=dict(zeroline=False, domain=[0, 0.85], showgrid=False, range=[-180, 180]),
+        yaxis=dict(zeroline=False, domain=[0, 0.85], showgrid=False, range=[-180, 180], scaleanchor="x", scaleratio=1, constrain="domain"),
         height=500, width=500, bargap=0, hovermode="closest", showlegend=True)
     fig.add_layout_image(dict(source=img, xref="x", yref="y", x=0, y=180, xanchor="center", sizex=360, sizey=360, sizing="stretch", opacity=0.35, layer="below"))
     return fig
@@ -209,129 +248,71 @@ def geo_plot_ramachandran(df_geos, headings=True, button=True):
 
 def space_plot(df_atoms, headings=True, button=True, ref=None):
     cfg.init()
-    if df_atoms is not None and len(df_atoms.index) > 0:
-        if headings:
-            st.write("### (3/3) Visualisation")
-        ax_cols = list(["x","y","z"])
-        ax_colsZ = list(df_atoms.columns)
-
-        #dim = st.radio("dimensions",["1d","2d","3d"],index=1)
-        dim = "3d"
-
-        cols = st.columns([2,2,1])
-        with cols[0]:
-            pdbs = list(df_atoms["pdb_code"].unique())
-            chosen = st.multiselect("pdb", pdbs, default=pdbs)
-                                                                        
-        if dim == "1d":
-            st.write("Comparitive structures through 1d plots of distance, chain A")
-            cols = st.columns([5,1,5])            
-            min_rid = min(df_atoms.loc[df_atoms['atom'] == "CA"]["rid"])
-            max_rid = max(df_atoms.loc[df_atoms['atom'] == "CA"]["rid"])            
-            with cols[0]:
-                start_rid,end_rid = st.slider('Select start/end residues', min_rid, max_rid, (min_rid, max_rid))
-            with cols[2]:
-                rid_val = st.slider("Residue from which distance calculated",min_value = start_rid,max_value=end_rid,step=1)                                    
-            df_ca = df_atoms.loc[df_atoms['atom'] == "CA"]
-            df_ca = df_ca.loc[df_ca['chain'] == "A"]
-            matching_pdbs = set(df_ca.loc[df_ca["rid"] == rid_val]["pdb_code"].to_list())
-            st.write(matching_pdbs)
-        else:            
-            #with cols[1]:
-            #    x_ax1 = st.selectbox("x-axis", ax_cols,index=0)
-            #with cols[2]:
-            #    y_ax1 = st.selectbox("y-axis",ax_cols,index=1)
-            #if dim == "3d":
-            #    with cols[3]:
-            #        z_ax1 = st.selectbox("z-axis",ax_cols,index=2)
-            #    with cols[4]:
-            #        h_ax1 = st.selectbox("hue",ax_colsZ,index=0)        
-            #else:
-            x_ax1,y_ax1,z_ax1 = "x","y","z"
-            with cols[1]:
-                h_def = "ca_dist" if "ca_dist" in ax_colsZ and df_atoms["pdb_code"].nunique() > 1 else "bfactor"
-                h_ax1 = st.selectbox("hue",ax_colsZ,index=ax_colsZ.index(h_def) if h_def in ax_colsZ else 0, format_func=col_label)
-                
-        df_use = df_atoms[df_atoms['pdb_code'].isin(chosen)]
-        if len(df_use.index) == 0:
-            st.caption("Choose at least one structure.")
-            return
-        df_use = df_use.assign(residue=df_use["pdb_code"].astype(str) + " " + residue_label(df_use) + " " + df_use["atom"].astype(str))
-        if not button or st.button("Calculate geo plot"):                    
-            if dim == "1d":
-                df_ca = df_use.loc[df_use['atom'] == "CA"]
-                df_ca = df_ca.loc[df_ca['chain'] == "A"]
-                df_ca = df_ca.loc[df_ca['rid'] >= start_rid]
-                df_ca = df_ca.loc[df_ca['rid'] <= end_rid]
-                df_ca = df_ca[df_ca["pdb_code"].isin(matching_pdbs)]
-                df_ca["magnitude"] = -1
-                for idx, row in df_ca.iterrows():
-                    this_pdb = row["pdb_code"]                        
-                    if rid_val in list(df_ca.loc[df_ca['pdb_code'] == this_pdb]["rid"]):
-                        try:
-                            df_one = df_ca.loc[df_ca['pdb_code'] == this_pdb]
-                            df_two = df_one.loc[df_one['rid'] == rid_val]
-                            if len(df_two["x"]) > 1:
-                                print(df_two)             
-                            root_x = float(df_two["x"])
-                            root_y = float(df_two["y"])
-                            root_z = float(df_two["z"])
-                            this_x = float(row["x"])
-                            this_y = float(row["y"])
-                            this_z = float(row["z"])
-                            magnitude = float(math.sqrt((root_x - this_x)*(root_x - this_x)+(root_y - this_y)*(root_y - this_y)+(root_z - this_z)*(root_z - this_z)))
-                            pd.options.mode.chained_assignment = None                                
-                            df_ca.loc[idx, 'magnitude'] = float(magnitude)
-                        except Exception  as e:
-                            print(e)
-                df_ca = df_ca.loc[df_ca["magnitude"] >= 0]
-                fig = px.scatter(df_ca, x="rid", y="pdb_code", color="magnitude",title=f"Magnitude from rid {rid_val}",width=500, height=500, opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis)                        
-                fig.add_vline(x=rid_val, line_width=0.5, line_dash="dash", line_color="red")
-                fig.update_xaxes(tickangle=45)
-                fig.update_yaxes(tickangle=-15)
-                st.plotly_chart(fig, width="content")
-            elif dim == "2d":
-                fig = px.scatter(df_use, x=x_ax1, y=y_ax1, color=h_ax1, **aa_colours(df_use, h_ax1), title="",width=500, height=500, 
-                                 opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis, hover_name="residue")
-                st.plotly_chart(fig, width="content")
-            else:
-                # Check if the hue column is categorical or numeric
-                if not pd.api.types.is_numeric_dtype(df_use[h_ax1]):
-                    df_use = df_use.assign(**{h_ax1: df_use[h_ax1].fillna("no value").astype(str)})
-                    # Use discrete colors for categorical data
-                    colours = aa_colours(df_use, h_ax1)
-                    if h_ax1 == "element":
-                        colours = dict(color_discrete_map={e: elements.colour(e) for e in df_use["element"].unique()})
-                    fig = px.scatter_3d(df_use, x=x_ax1, y=y_ax1, z=z_ax1, color=h_ax1, **colours, title="",
-                        height=CORR_HEIGHT, opacity=0.5, hover_name="residue")
-                else:
-                    # Use continuous color scale for numeric data; the reference and atoms with no value are drawn apart in grey
-                    dist_hue = ref is not None and h_ax1 in ["ca_dist", "atom_dist"]
-                    is_ref = df_use["pdb_code"] == ref if dist_hue else pd.Series(False, index=df_use.index)
-                    no_value = df_use[h_ax1].isna() & ~is_ref
-                    df_val = df_use[~is_ref & ~no_value]
-                    key = ["ref_chain", "rid", "icode", "aa"] + (["atom"] if h_ax1 == "atom_dist" else [])
-                    matched = set(map(tuple, df_val[key].astype(str).to_numpy())) if dist_hue else set()
-                    ref_matched = is_ref & pd.Series([tuple(k) in matched for k in df_use[key].astype(str).to_numpy()], index=df_use.index) if dist_hue else is_ref
-                    fig = px.scatter_3d(df_val, x=x_ax1, y=y_ax1, z=z_ax1, color=h_ax1,title="",
-                        height=CORR_HEIGHT, opacity=0.5,
-                        color_continuous_scale="Sunset_r", hover_name="residue")
-                    for name, rows, colour, alpha in [(f"reference ({ref}), matched", df_use[ref_matched], "#c8c8c8", MATCHED_REF_OPACITY),
-                                                      (f"reference ({ref}), no match", df_use[is_ref & ~ref_matched], "#c8c8c8", 0.5),
-                                                      ("no value", df_use[no_value], "#555555", 0.5)]:
-                        if len(rows.index) > 0:
-                            fig.add_trace(go.Scatter3d(x=rows[x_ax1], y=rows[y_ax1], z=rows[z_ax1], mode="markers", name=name, opacity=alpha,
-                                                       marker=dict(color=colour), text=rows["residue"], hovertemplate="%{text}<extra></extra>"))
-                    fig.update_layout(showlegend=True, legend=dict(x=0, y=1))
-                fig.update_traces(marker=dict(size=3,line=dict(width=0,color='silver')),selector=dict(mode='markers'))
-                if h_ax1 == "element":
-                    for t in fig.data:
-                        if t.name in set(df_use["element"].astype(str)):
-                            t.marker.size = elements.size(t.name)
-                            if t.name.upper() == "H":
-                                t.marker.size = H_SIZE
-                fig.update_layout(scene=dict(aspectmode="data"), margin=dict(l=0, r=0, t=0, b=0), legend=dict(itemsizing="constant", font=dict(size=14)))
-                st.plotly_chart(fig, width="stretch")
+    if df_atoms is None or len(df_atoms.index) == 0:
+        return
+    if headings:
+        st.write("### (3/3) Visualisation")
+    ax_colsZ = list(df_atoms.columns)
+    cols = st.columns([2, 2, 2])
+    with cols[0]:
+        pdbs = list(df_atoms["pdb_code"].unique())
+        chosen = st.multiselect("pdb", pdbs, default=pdbs)
+    with cols[1]:
+        h_def = "ca_dist" if "ca_dist" in ax_colsZ and df_atoms["pdb_code"].nunique() > 1 else "bfactor"
+        h_ax1 = st.selectbox("hue", ax_colsZ, index=ax_colsZ.index(h_def) if h_def in ax_colsZ else 0, format_func=col_label)
+    with cols[2]:
+        view = st.radio("View", VIEWS, horizontal=True, key="atom_view", help="3D, or flat onto two axes: xy looks down z, yz down x, zx down y")
+    df_use = df_atoms[df_atoms["pdb_code"].isin(chosen)]
+    if len(df_use.index) == 0:
+        st.caption("Choose at least one structure.")
+        return
+    df_use = df_use.assign(residue=df_use["pdb_code"].astype(str) + " " + residue_label(df_use) + " " + df_use["atom"].astype(str))
+    if button and not st.button("Calculate geo plot"):
+        return
+    axes = dict(x="x", y="y", z="z") if view == "3D" else dict(x=view[0], y=view[1])
+    scatter = px.scatter_3d if view == "3D" else px.scatter
+    points = go.Scatter3d if view == "3D" else go.Scattergl
+    if not pd.api.types.is_numeric_dtype(df_use[h_ax1]):
+        # discrete colours for categories
+        df_use = df_use.assign(**{h_ax1: df_use[h_ax1].fillna("no value").astype(str)})
+        colours = aa_colours(df_use, h_ax1)
+        if h_ax1 == "element":
+            colours = dict(color_discrete_map={e: elements.colour(e) for e in df_use["element"].unique()})
+        fig = scatter(df_use, **axes, color=h_ax1, **colours, title="", height=CORR_HEIGHT, opacity=0.5, hover_name="residue")
+    else:
+        # continuous colours for numbers; the reference and atoms with no value are drawn apart in grey
+        dist_hue = ref is not None and h_ax1 in ["ca_dist", "atom_dist"]
+        is_ref = df_use["pdb_code"] == ref if dist_hue else pd.Series(False, index=df_use.index)
+        no_value = df_use[h_ax1].isna() & ~is_ref
+        df_val = df_use[~is_ref & ~no_value]
+        key = ["ref_chain", "rid", "icode", "aa"] + (["atom"] if h_ax1 == "atom_dist" else [])
+        matched = set(map(tuple, df_val[key].astype(str).to_numpy())) if dist_hue else set()
+        ref_matched = is_ref & pd.Series([tuple(k) in matched for k in df_use[key].astype(str).to_numpy()], index=df_use.index) if dist_hue else is_ref
+        fig = scatter(df_val, **axes, color=h_ax1, title="", height=CORR_HEIGHT, opacity=0.5, color_continuous_scale="Sunset_r", hover_name="residue")
+        for name, rows, colour, alpha in [(f"reference ({ref}), matched", df_use[ref_matched], "#c8c8c8", MATCHED_REF_OPACITY),
+                                          (f"reference ({ref}), no match", df_use[is_ref & ~ref_matched], "#c8c8c8", 0.5),
+                                          ("no value", df_use[no_value], "#555555", 0.5)]:
+            if len(rows.index) > 0:
+                fig.add_trace(points(**{k: rows[v] for k, v in axes.items()}, mode="markers", name=name, opacity=alpha,
+                                     marker=dict(color=colour), text=rows["residue"], hovertemplate="%{text}<extra></extra>"))
+        fig.update_layout(showlegend=True, legend=dict(x=0, y=1))
+    base = 3 if view == "3D" else FLAT_SIZE
+    fig.update_traces(marker=dict(size=base, line=dict(width=0, color="silver")), selector=dict(mode="markers"))
+    if h_ax1 == "element":
+        for t in fig.data:
+            if t.name in set(df_use["element"].astype(str)):
+                t.marker.size = elements.size(t.name, base=base)
+                if t.name.upper() not in SEE_THROUGH:
+                    t.marker.opacity = 1
+                if t.name.upper() == "H":
+                    t.marker.size = H_SIZE * base / 3
+    if view == "3D":
+        fig.update_layout(scene=dict(aspectmode="data"))
+    else:
+        fig.update_yaxes(scaleanchor="x", scaleratio=1)
+        fig.update_layout(plot_bgcolor="white", xaxis_title=f"{view[0]} (Å)", yaxis_title=f"{view[1]} (Å)")
+    fig.update_layout(margin=dict(l=0, r=0, t=0, b=0), legend=dict(itemsizing="constant", font=dict(size=14)))
+    st.plotly_chart(fig, width="stretch")
 
 def info_chain(info, i):
     parts = info.strip("()").split(")(")
@@ -376,6 +357,7 @@ def contact_plot(df_geo, headings=True, button=True):
         if len(df_geo.index) == 0:
             st.caption("No contacts between the chosen chains.")
             return
+    df_geo = with_elements(df_geo, "info_distance")
     ax_colsZ = plot_cols(df_geo)
     cols = st.columns([1,6,6,1])
     with cols[1]:
@@ -395,7 +377,10 @@ def contact_plot(df_geo, headings=True, button=True):
         if hue not in custom:
             custom.append(hue)
             hover += "<br>" + hue + " %{customdata[4]}"
-        fig = px.scatter(df_geo, x="rid", y="rid2_distance", color=hue, **aa_colours(df_all, hue), title="",
+        colours = aa_colours(df_all, hue)
+        if hue in ["element", "element_from"]:
+            colours = dict(color_discrete_map={e: elements.colour(e) for e in df_all[hue].unique()})
+        fig = px.scatter(df_geo, x="rid", y="rid2_distance", color=hue, **colours, title="",
                          opacity=0.7, color_continuous_scale=px.colors.sequential.Agsunset, custom_data=custom)
         fig.update_traces(hovertemplate=hover + "<extra></extra>")
         lo = int(min(min(df_geo["rid"]), min(df_geo["rid2_distance"])))
@@ -445,11 +430,12 @@ def val_plot(df_geos,geo,headings=True, button=True):
                 cols = st.columns([1,5,5,5,1])
                 for col, name in [(1, "Excluding PRO and GLY"), (2, "PRO"), (3, "GLY")]:
                     cols[col].write(f"**{name}**")
-                pdbs = set(df_geos["pdb_code"])
+                pdb_colours = aa_colours(df_geos, "pdb_code")
+                pdbs = pdb_colours["category_orders"]["pdb_code"]
                 if len(pdbs) > 1:
                     # first summarise
                     plots_obj = []
-                    plots_obj.append((1,"exc PRO&GLY",val_lines[0],df_geos[df_geos.aa != "PRO"][df_geos.aa != "GLY"]))
+                    plots_obj.append((1,"exc PRO&GLY",val_lines[0],df_geos[~df_geos.aa.isin(["PRO", "GLY"])]))
                     plots_obj.append((2,"PRO",val_lines[1],df_geos[df_geos.aa == "PRO"]))
                     plots_obj.append((3,"GLY",val_lines[2],df_geos[df_geos.aa == "GLY"]))
                     for col,aa,val_line,df in plots_obj:                
@@ -470,7 +456,7 @@ def val_plot(df_geos,geo,headings=True, button=True):
                 for pdb in pdbs:            
                     df_geos_pdb = df_geos[df_geos.pdb_code == pdb]                
                     plots_obj = []
-                    plots_obj.append((1,"exc PRO&GLY",val_lines[0],df_geos_pdb[df_geos_pdb.aa != "PRO"][df_geos_pdb.aa != "GLY"]))
+                    plots_obj.append((1,"exc PRO&GLY",val_lines[0],df_geos_pdb[~df_geos_pdb.aa.isin(["PRO", "GLY"])]))
                     plots_obj.append((2,"PRO",val_lines[1],df_geos_pdb[df_geos_pdb.aa == "PRO"]))
                     plots_obj.append((3,"GLY",val_lines[2],df_geos_pdb[df_geos_pdb.aa == "GLY"]))
                     for col,aa,val_line,df in plots_obj:                
@@ -478,7 +464,7 @@ def val_plot(df_geos,geo,headings=True, button=True):
                             fig = px.histogram(df, 
                                                 x=geo,
                                                 title=f"{pdb} ({len(df.index)})",                                            
-                                                color_discrete_sequence=['CornflowerBlue'],opacity=1)
+                                                color_discrete_sequence=[pdb_colours["color_discrete_map"][pdb]],opacity=1)
                             fig.add_vline(x=np.median(df[geo]), line_dash = 'dash', line_color = 'Gold', annotation_text="median",annotation_textangle=55,annotation_position="top")
                             fig.add_vline(x=np.quantile(df[geo],0.25), line_dash = 'dash', line_color = 'Gold', annotation_text="25%",annotation_textangle=55,annotation_position="top")
                             fig.add_vline(x=np.quantile(df[geo],0.75), line_dash = 'dash', line_color = 'Gold', annotation_text="75%",annotation_textangle=55,annotation_position="top")

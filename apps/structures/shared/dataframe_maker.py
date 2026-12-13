@@ -4,7 +4,10 @@
 # 2026-12-12	ralcraft	Results filtered by the sidebar chain filter
 # 2026-12-12	ralcraft	Chains chosen per structure (pdb chain), read when a structure is added
 # 2026-12-12	ralcraft	maker_atoms can leave the table for the page to show
+# 2026-12-12	ralcraft	maker_atoms can calculate straight away (examples)
+# 2026-12-13	ralcraft	Clear message when no structures could be loaded
 import streamlit as st
+from urllib.error import URLError
 from plumb.structure.loader import load_structure
 from plumb.geometry import maker as gg
 from shared import config as cfg
@@ -42,6 +45,9 @@ def load_one(pdb, upload=None):
     return load_structure(pdb, source=source, fmt=fmt, directory=DATADIR)
 
 
+NONE_LOADED = "None of the structures could be loaded, so there is nothing to calculate."
+
+
 def load_pdbs(ls_structures):
     pobjs = []
     for pdb in ls_structures:
@@ -53,8 +59,10 @@ def load_pdbs(ls_structures):
                 pobjs.append(load_one(pdb, st.session_state.uploads[pdb]))
                 continue
             pobjs.append(load_one(pdb))
+        except URLError:
+            st.error(f"{pdb} couldn't be downloaded. Check your internet connection.")
         except Exception as e:
-            st.error(str(e))
+            st.error(f"{pdb}: {e}")
     return pobjs
 
 
@@ -89,12 +97,16 @@ def maker_geos(ls_structures, ls_geos, result_key, headings=True, label="Calcula
         if (auto and df_geos is None) or (not auto and st.button(label, type="primary")):
             with st.spinner("Calculating..."):
                 pobjs = load_pdbs(ls_structures)
-                gm = gg.GeometryMaker(pobjs)
-                try:
-                    df_geos = gm.calculateGeometry(ls_geos)
-                except ValueError as e:
+                if len(pobjs) == 0:
                     df_geos = None
-                    st.error(f"Can't calculate these measures: {e}")
+                    st.error(NONE_LOADED)
+                else:
+                    gm = gg.GeometryMaker(pobjs)
+                    try:
+                        df_geos = gm.calculateGeometry(ls_geos)
+                    except ValueError as e:
+                        df_geos = None
+                        st.error(f"Can't calculate these measures: {e}")
     st.session_state[result_key] = df_geos
     df_geos = chain_filtered(df_geos)
     if df_geos is not None and len(df_geos.index) > 0:
@@ -102,7 +114,7 @@ def maker_geos(ls_structures, ls_geos, result_key, headings=True, label="Calcula
             st.dataframe(df_geos)
     return df_geos
 #--------------------------------------------------------------------
-def maker_atoms(ls_structures, result_key, headings=True, label="Calculate dataframe", show=True):
+def maker_atoms(ls_structures, result_key, headings=True, label="Calculate dataframe", show=True, auto=False):
     cfg.init()
     df_atoms = st.session_state.get(result_key)
     if len(ls_structures) == 0 or len(ls_structures[0]) == 0:
@@ -110,10 +122,13 @@ def maker_atoms(ls_structures, result_key, headings=True, label="Calculate dataf
     else:        
         if headings:
             st.write("### (2/3) Calculation")        
-        if st.button(label, type="primary"):                    
-            pobjs = load_pdbs(ls_structures)                        
-            gm = gg.GeometryMaker(pobjs)
-            df_atoms = gm.calculateData()
+        if st.button(label, type="primary") or (auto and df_atoms is None):
+            pobjs = load_pdbs(ls_structures)
+            if len(pobjs) == 0:
+                df_atoms = None
+                st.error(NONE_LOADED)
+            else:
+                df_atoms = gg.GeometryMaker(pobjs).calculateData()
                                                                                              
         if df_atoms is not None and len(df_atoms.index) > 0:
             df_atoms = df_atoms.rename(columns={"pdbCode":"pdb_code"})

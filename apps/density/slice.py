@@ -21,6 +21,8 @@
 # 2026-12-12	ralcraft	Colour cap slider to pick out weaker density
 # 2026-12-12	ralcraft	Colour cap in σ of the whole map
 # 2026-12-12	ralcraft	Show dropdown: density, gradient, Laplacian, critical points
+# 2026-12-12	ralcraft	Wlodawer (2017) quote at the top, as on PLUMB pages
+# 2026-12-12	ralcraft	Footer: divider, quote source and Citations link, as on PLUMB pages
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
@@ -225,6 +227,9 @@ def refresh_xyz(rs):
 
 # PAGE ###############################################
 hd.header("Slice")
+st.caption('''
+"Ultimately, if there is any doubt or controversy, the electron density map should be the final arbiter." (Wlodawer, 2017)
+''')
 st.markdown(f'<style>[class*="st-key-edited_"] {{ border: 2px solid {EDITED}; border-radius: 0.5rem; padding: 0.4rem; }} .st-key-flight button {{ min-height: 2rem; padding: 0 0.2rem; font-size: 1.1rem; }}</style>', unsafe_allow_html=True)
 ss.slice_roles = ss.get("slice_roles", {r: "CA" for r in ROLE_OF.values()})
 ss.slice_refresh = ss.get("slice_refresh", set())
@@ -329,3 +334,7 @@ if paths is not None:
                         fig.update_xaxes(constrain="domain", constraintoward="left")
                     st.caption(f"{code} {paths['map_name']} ({paths['method']}) {show.lower()}, {width} Å across, {samples} × {samples} samples, {interp} interpolation, {cap_text}")
                     st.plotly_chart(fig, width="stretch")
+
+# FOOTER #############################################
+st.divider()
+st.caption("The quote is from Wlodawer (2017). Full references are on the [Citations](/Cite) page.")

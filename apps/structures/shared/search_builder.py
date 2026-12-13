@@ -1,6 +1,7 @@
 # 2026-12-12	ralcraft	Iron preset uses element FE
 # 2026-12-12	ralcraft	AA_LAYOUT from plumb.geometry.aa_layout
 # 2026-12-12	ralcraft	Search distance slider up to 20 Å
+# 2026-12-13	ralcraft	Picker takes a tag so another page keeps its own choices
 import streamlit as st
 from streamlit import session_state as ss
 from plumb.geometry.aa_layout import AA_LAYOUT
@@ -108,8 +109,8 @@ def save(k):
     ss["keep_" + k] = ss[k]
 
 
-def builder(mode):
-    p = f"sb_{mode}_"
+def builder(mode, tag=None):
+    p = f"sb_{tag or mode}_"
     keys = {p + k: v for k, v in DEFAULTS[mode].items()}
     keep(keys)
     cols = st.columns(4)
@@ -149,14 +150,14 @@ def how_changed(p):
         ss["keep_" + p + "text"] = ss.get(p + "last", "")
 
 
-def query_choice(mode, start):
-    p = f"qc_{mode}_"
+def query_choice(mode, start, tag=None):
+    p = f"qc_{tag or mode}_"
     keys = {p + "how": "Selection", p + "quick": list(PRESETS[mode].keys())[0], p + "text": start}
     keep(keys)
     st.radio("Choose the search by", HOW, key=p + "how", horizontal=True, on_change=how_changed, args=(p,))
     how = ss[p + "how"]
     if how == "Selection":
-        m = builder(mode)
+        m = builder(mode, tag)
     elif how == "Quick choice":
         st.selectbox("Search", list(PRESETS[mode].keys()), key=p + "quick", on_change=save, args=(p + "quick",))
         m = PRESETS[mode][ss[p + "quick"]]

@@ -1,3 +1,4 @@
+# 2026-12-13	ralcraft	Validation split into two pages
 import streamlit as st
 from shared import config as cfg
 from shared import header as hd
@@ -29,7 +30,8 @@ with top_box:
 - Upload your own PDB or mmCIF files: unpublished structures, your own predictions or designed proteins. Uploads stay in memory for your session only and are never saved or shared.
 
 **Explore them**
-- **Validation:** Ramachandran plots, and bond lengths and angles against Engh & Huber ideals.
+- **Ramachandran:** phi against psi over the Lovell et al. contours.
+- **Engh & Huber:** bond lengths and angles against the Engh & Huber ideals.
 - **Correlations:** plot any measure against any other, typed (phi, psi, N:O ...), built by clicking atoms on a tripeptide, or found by a search such as the nearest O at hydrogen-bonding distance.
 - **Atom Map:**  atoms in space, coloured by B-factor, pLDDT or amino acid.
 - **Contact Map:** every pair of atoms within a distance: which residues sit close to which, hydrogen-bond networks, or the atoms holding a metal.

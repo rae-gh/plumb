@@ -1,5 +1,6 @@
 # 2026-12-12	ralcraft	alphafold_latest from stru loader
 # 2026-12-12	ralcraft	Imports use renamed packages (structure, geometry, space, density)
+# 2026-12-12	ralcraft	Examples moved to their own page; link to it
 import streamlit as st
 from streamlit import session_state as ss
 import json
@@ -171,15 +172,7 @@ human and mechanical users, and provide extensive tooling to access their conten
 ''')
 
 # SAMPLE #############################################
-with msg_box:
-    cols = st.columns([3, 1])
-    cols[0].caption("New to PLUMB? Each example replaces your structures and opens a page with its results:")
-    cols[0].caption("**BRCA1:** its AlphaFold model with the experimental structures of its RING (1JM7) and BRCT (1JNX) domains, on Validation.")
-    cols[0].caption("**Iron:** the protein atoms holding the iron in three iron-sulphur proteins (5D8V, 4U9H, 5JSK), on Contact Map.")
-    cols[0].caption("**Cytochrome c:** the CA contact map of 1HRC, the example in Bittrich et al. (2019), on Contact Map.")
-    cols[1].button("Try BRCA1", on_click=state.load_sample, width="stretch")
-    cols[1].button("Try iron", on_click=state.load_iron, width="stretch")
-    cols[1].button("Try cytochrome", on_click=state.load_cytc, width="stretch")
+msg_box.caption("New to PLUMB? Try one of the [Examples](/Examples).")
 
 # SEARCH BY GENE #####################################
 with gene_inputs:

@@ -1,5 +1,8 @@
 # 2026-12-12	ralcraft	gemmi and PyDSSP added to software references
 # 2026-12-12	ralcraft	Biopython removed from references, no longer used
+# 2026-12-12	ralcraft	Comparing-structures example references added from PubMed
+# 2026-12-13	ralcraft	Ramachandran 1963 added for the Ramachandran page quote
+# 2026-12-13	ralcraft	Pauling et al. (1951) added for the Report page quote
 import streamlit as st
 from shared import config as cfg
 from shared import header as hd
@@ -39,6 +42,8 @@ st.write("#### Methods and quotations")
 st.write("""
 - Engh, R. A., & Huber, R. (2006). Structure quality and target parameters. In International Tables for Crystallography, Volume F, chapter 18.3.
 - Lovell, S. C., Davis, I. W., Arendall, W. B., de Bakker, P. I. W., Word, J. M., Prisant, M. G., Richardson, J. S., & Richardson, D. C. (2003). Structure validation by Cα geometry: ϕ,ψ and Cβ deviation. Proteins: Structure, Function, and Bioinformatics, 50(3), 437-450. https://doi.org/10.1002/prot.10286
+- Pauling, L., Corey, R. B., & Branson, H. R. (1951). The structure of proteins: two hydrogen-bonded helical configurations of the polypeptide chain. Proceedings of the National Academy of Sciences of the United States of America, 37(4), 205-211. https://doi.org/10.1073/pnas.37.4.205
+- Ramachandran, G. N., Ramakrishnan, C., & Sasisekharan, V. (1963). Stereochemistry of polypeptide chain configurations. Journal of Molecular Biology, 7, 95-99. https://doi.org/10.1016/S0022-2836(63)80023-6
 - Crick, F. H. C., & Kendrew, J. C. (1957). X-ray analysis and protein structure. Advances in Protein Chemistry, 12, 133-214.
 - Jumper, J., et al. (2021). Highly accurate protein structure prediction with AlphaFold. Nature, 596(7873), 583-589. https://doi.org/10.1038/s41586-021-03819-2
 - Bittrich, S., Schroeder, M., & Labudde, D. (2019). StructureDistiller: Structural relevance scoring identifies the most informative entries of a contact map. Scientific Reports, 9, 18517. https://doi.org/10.1038/s41598-019-55047-4
@@ -49,4 +54,17 @@ st.write("""
 - Brzovic, P. S., Rajagopal, P., Hoyt, D. W., King, M.-C., & Klevit, R. E. (2001). Structure of a BRCA1-BARD1 heterodimeric RING-RING complex. Nature Structural Biology, 8, 833-837. https://doi.org/10.1038/nsb1001-833. The RING domain, PDB 1JM7.
 - Williams, R. S., Green, R., & Glover, J. N. M. (2001). Crystal structure of the BRCT repeat region from the breast cancer-associated protein BRCA1. Nature Structural Biology, 8, 838-842. https://doi.org/10.1038/nsb1001-838. The BRCT repeats, PDB 1JNX.
 - Mark, W.-Y., et al. (2005). Characterization of segments from the central region of BRCA1: an intrinsically disordered scaffold for multiple protein-protein interactions? Journal of Molecular Biology, 345, 275-287. https://doi.org/10.1016/j.jmb.2004.10.045. The disordered central region.
+""")
+
+st.write("#### The comparing-structures examples")
+st.write("""
+- Vojtechovský, J., Chu, K., Berendzen, J., Sweet, R. M., & Schlichting, I. (1999). Crystal structures of myoglobin-ligand complexes at near-atomic resolution. Biophysical Journal, 77(4), 2153-2174. https://doi.org/10.1016/S0006-3495(99)77056-6. Myoglobin, PDB 1A6N, 1A6M, 1A6G, 1A6K.
+- Nar, H., Messerschmidt, A., Huber, R., van de Kamp, M., & Canters, G. W. (1991). Crystal structure analysis of oxidized Pseudomonas aeruginosa azurin at pH 5.5 and pH 9.0. A pH-induced conformational transition involves a peptide bond flip. Journal of Molecular Biology, 221(3), 765-772. https://doi.org/10.1016/0022-2836(91)80173-R. Azurin, PDB 4AZU, 5AZU.
+- Nar, H., Huber, R., Messerschmidt, A., Filippou, A. C., Barth, M., Jaquinod, M., van de Kamp, M., & Canters, G. W. (1992). Characterization and crystal structure of zinc azurin, a by-product of heterologous expression in Escherichia coli of Pseudomonas aeruginosa copper azurin. European Journal of Biochemistry, 205(3), 1123-1129. https://doi.org/10.1111/j.1432-1033.1992.tb16881.x. Zinc azurin, PDB 1E67.
+- Berghuis, A. M., & Brayer, G. D. (1992). Oxidation state-dependent conformational changes in cytochrome c. Journal of Molecular Biology, 223(4), 959-976. https://doi.org/10.1016/0022-2836(92)90255-I. Cytochrome c, PDB 1YCC, 2YCC.
+- Weichsel, A., Gasdaska, J. R., Powis, G., & Montfort, W. R. (1996). Crystal structures of reduced, oxidized, and mutated human thioredoxins: evidence for a regulatory homodimer. Structure, 4(6), 735-751. https://doi.org/10.1016/S0969-2126(96)00079-2. Thioredoxin, PDB 1ERT, 1ERU, 1ERV, 1ERW.
+- Guddat, L. W., Bardwell, J. C., & Martin, J. L. (1998). Crystal structures of reduced and oxidized DsbA: investigation of domain motion and thiolate stabilization. Structure, 6(6), 757-767. https://doi.org/10.1016/S0969-2126(98)00077-X. DsbA, PDB 1FVK, 1A2J, 1A2L.
+- Salmeen, A., Andersen, J. N., Myers, M. P., Meng, T.-C., Hinks, J. A., Tonks, N. K., & Barford, D. (2003). Redox regulation of protein tyrosine phosphatase 1B involves a sulphenyl-amide intermediate. Nature, 423(6941), 769-773. https://doi.org/10.1038/nature01680. PTP1B, PDB 1OEM, 1OEO.
+- van Montfort, R. L. M., Congreve, M., Tisi, D., Carr, R., & Jhoti, H. (2003). Oxidation state of the active-site cysteine in protein tyrosine phosphatase 1B. Nature, 423(6941), 773-777. https://doi.org/10.1038/nature01681. PTP1B, PDB 1OES, 1OET, 1OEU, 1OEV.
+- Choi, H., Kim, S., Mukhopadhyay, P., Cho, S., Woo, J., Storz, G., & Ryu, S. E. (2001). Structural basis of the redox switch in the OxyR transcription factor. Cell, 105(1), 103-113. https://doi.org/10.1016/S0092-8674(01)00300-2. OxyR, PDB 1I69, 1I6A.
 """)

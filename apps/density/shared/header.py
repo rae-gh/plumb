@@ -2,6 +2,7 @@
 # 2026-12-12	ralcraft	FATHOM icon in the header
 # 2026-12-12	ralcraft	Help link in the header
 # 2026-12-12	ralcraft	Build date stamp as a hover next to Help
+# 2026-12-12	ralcraft	Stamp shown with a CSS tooltip, an i in a circle
 import os
 from datetime import datetime, timezone
 from importlib.metadata import version, PackageNotFoundError
@@ -56,7 +57,10 @@ def header(title=""):
 .fathom-header .links {{ margin-left: auto; display: flex; gap: 1.25rem; }}
 .fathom-header a {{ color: #ffffff !important; text-decoration: none; font-size: 0.95rem; }}
 .fathom-header a:hover {{ text-decoration: underline; }}
-.fathom-header .stamp {{ cursor: help; opacity: 0.8; font-size: 0.95rem; margin-left: -0.75rem; }}
+.fathom-header .stamp {{ position: relative; cursor: help; margin-left: -0.75rem; width: 1.1rem; height: 1.1rem; border: 1px solid rgba(255,255,255,0.8);
+    border-radius: 50%; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }}
+.fathom-header .stamp:hover::after {{ content: attr(data-tip); position: absolute; top: 1.6rem; right: 0; background: #333333; color: #ffffff;
+    padding: 0.35rem 0.6rem; border-radius: 0.3rem; font-size: 0.8rem; font-weight: 400; white-space: nowrap; }}
 header[data-testid="stHeader"] {{ top: {HEIGHT}; }}
 section[data-testid="stSidebar"] {{ top: {HEIGHT}; height: calc(100vh - {HEIGHT}); }}
 [data-testid="stMainBlockContainer"], .block-container {{ padding-top: calc({HEIGHT} + 4rem); }}
@@ -67,7 +71,7 @@ section[data-testid="stSidebar"] {{ top: {HEIGHT}; height: calc(100vh - {HEIGHT}
     {title_html}
     <span class="links">
         <a href="/Help" target="_self">Help</a>
-        <span class="stamp" title="{build_stamp()}">ⓘ</span>
+        <span class="stamp" data-tip="{build_stamp()}">i</span>
         <a href="{DOCS_URL}" target="_blank">Docs</a>
         <a href="{CODE_URL}" target="_blank">GitHub</a>
     </span>

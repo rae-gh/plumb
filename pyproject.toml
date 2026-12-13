@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-app = ["streamlit==1.68.0", "requests"]
+app = ["streamlit[pdf]==1.68.0", "requests"]
 dev = ["plumb-bio[app]", "pytest"]
 
 [project.urls]

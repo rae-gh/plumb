@@ -1,3 +1,4 @@
+# 2026-12-12	ralcraft	Examples link points to the Examples page
 import streamlit as st
 from streamlit import session_state as ss
 from shared import config as cfg
@@ -33,8 +34,8 @@ structures = state.structures()
 with choice_box:
     st.caption(f"Calculated for the {len(structures)} structures in the sidebar. Change them on Structure Choice. "
                "Every pair of atoms within the distance range: residue contacts, hydrogen-bond networks or the atoms holding a metal. "
-               "Examples on [Structure Choice](/Structure_Choice): **Try cytochrome** loads 1HRC with the settings of Bittrich et al. (2019), "
-               "CA contacts 3 to 8.5 Å and at least 10 residues apart; **Try iron** loads three iron-sulphur proteins with the Iron sites search.")
+               "[Examples](/Examples): **Try Cytochrome c** loads 1HRC with the settings of Bittrich et al. (2019), "
+               "CA contacts 3 to 8.5 Å and at least 10 residues apart; **Try Iron** loads three iron-sulphur proteins with the Iron sites search.")
     m = sb.query_choice("contacts", ss.ls_contacts[0] if len(ss.ls_contacts) > 0 else "")
     ss.ls_contacts = [m] if m != "" else []
 

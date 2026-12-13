@@ -4,6 +4,12 @@
 # 2026-12-12	ralcraft	Chains as a popup of tick boxes grouped by structure
 # 2026-12-12	ralcraft	Wider chains popup
 # 2026-12-12	ralcraft	No example codes in the empty structures box
+# 2026-12-12	ralcraft	Examples page in the navigation, under Structure Choice
+# 2026-12-12	ralcraft	Sidebar: Search, Edit and Clear; Try buttons removed (Examples page)
+# 2026-12-12	ralcraft	Search, Edit and Clear stacked in one column
+# 2026-12-13	ralcraft	Validation split into Ramachandran and Engh & Huber
+# 2026-12-13	ralcraft	Report page added to the menu
+# 2026-12-13	ralcraft	Sidebar headings Explore and Summarize
 import streamlit as st
 from streamlit import session_state as ss
 from shared import config as cfg
@@ -15,18 +21,21 @@ cfg.init()
 
 home = st.Page("home.py", title="Home", default=True)
 choice = st.Page("structure_choice.py", title="Structure Choice", url_path="Structure_Choice")
+examples = st.Page("examples.py", title="Examples", url_path="Examples")
 analysis = [
-    st.Page("validation.py", title="Validation", url_path="Validation"),
+    st.Page("ramachandran.py", title="Ramachandran", url_path="Ramachandran"),
+    st.Page("engh_huber.py", title="Engh & Huber", url_path="Engh_Huber"),
     st.Page("correlations.py", title="Correlations", url_path="Correlations"),
     st.Page("atom_maps.py", title="Atom Map", url_path="Atom_Map"),
     st.Page("contact_maps.py", title="Contact Map", url_path="Contact_Map"),
+    st.Page("report.py", title="Report", url_path="Report"),
 ]
 cite = st.Page("citing.py", title="Citations", url_path="Cite")
 help_pg = st.Page("help.py", title="Help", url_path="Help")
 
 if len(ss.ls_structures) == 0:
     analysis = []
-nav = st.navigation([home, choice] + analysis + [cite, help_pg], position="hidden")
+nav = st.navigation([home, choice, examples] + analysis + [cite, help_pg], position="hidden")
 go_to = ss.pop("go_to", "")
 for p in analysis:
     if p.title == go_to:
@@ -75,6 +84,7 @@ def thin_line():
 with st.sidebar:
     st.page_link(home)
     st.page_link(choice)
+    st.page_link(examples)
     with st.expander(f"Structures ({len(ss.ls_structures)})", expanded=True):
         if ss.editing:
             st.text_area("Chosen structures", key="structure_text", label_visibility="collapsed", height=250)
@@ -89,17 +99,16 @@ with st.sidebar:
                 with st.spinner("Reading chains..."):
                     opts = dm.chain_options(ss.ls_structures)
                 chain_popup(opts)
-            if len(ss.ls_structures) > 0:
-                st.button("Edit", on_click=state.edit_start, width="stretch")
-            if st.button("Search", width="stretch"):
+            if st.button("Search", width="stretch", help="Find structures on Structure Choice"):
                 st.switch_page(choice)
-            if len(ss.ls_structures) == 0:
-                st.button("Try BRCA1", on_click=state.load_sample, width="stretch", help="BRCA1's AlphaFold model with the experimental structures of its RING (1JM7) and BRCT (1JNX) domains, on Validation")
-                st.button("Try iron", on_click=state.load_iron, width="stretch", help="The protein atoms holding the iron in three iron-sulphur proteins (5D8V, 4U9H, 5JSK), on Contact Map")
-                st.button("Try cytochrome", on_click=state.load_cytc, width="stretch", help="The CA contact map of 1HRC, the example in Bittrich et al. (2019), on Contact Map")
+            st.button("Edit", on_click=state.edit_start, width="stretch", help="Type or change the structure codes")
+            st.button("Clear", on_click=state.clear_structures, width="stretch", disabled=len(ss.ls_structures) == 0, help="Remove all structures")
     thin_line()
     if len(analysis) > 0:
+        st.caption("Explore")
         for p in analysis:
+            if p.title == "Report":
+                st.caption("Summarize")
             st.page_link(p)
         thin_line()
     st.page_link(cite)
