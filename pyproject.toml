@@ -31,3 +31,6 @@ Homepage = "https://github.com/rae-gh/plumb"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"plumb.report" = ["static/*.png"]

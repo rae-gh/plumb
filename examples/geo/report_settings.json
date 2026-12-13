@@ -1,0 +1,19 @@
+{
+  "plumb_settings": 1,
+  "structures": {
+    "Crambin": {"codes": ["1ejg", "AF-P01542-F1-model_v6"], "chains_off": [], "locations_off": ["1ejg B", "1ejg C"]},
+    "Myoglobin states": {"codes": ["1a6n", "1a6m", "1a6g", "1a6k"]}
+  },
+  "reports": [
+    {"name": "Crambin geometry", "structures": "Crambin", "items": [
+      {"type": "ramachandran", "show": ["All", "Each"], "hue": "pdb_code"},
+      {"type": "engh_huber", "show": ["All"], "measures": ["N:CA", "N:CA:C"]},
+      {"type": "correlation", "show": ["All", "Each"], "x": "N:CA:C", "y": "CA:C:N+1", "hue_all": "pdb_code", "hue_each": "covers"},
+      {"type": "contact", "show": ["Each"], "measure": "CA:{CA&2@i}[dis|0.5><8]", "hue_each": "distance"},
+      {"type": "atom_map", "show": ["All", "Each"], "views": ["xy", "yz", "zx"], "hue_all": "ca_dist", "hue_each": "element"}
+    ]},
+    {"name": "Myoglobin iron", "structures": "Myoglobin states", "items": [
+      {"type": "contact", "show": ["All"], "measure": "(FE):(N,O,S&1@i)[dis|1.5><3,aa|20]", "hue_all": "element_pair"}
+    ]}
+  ]
+}

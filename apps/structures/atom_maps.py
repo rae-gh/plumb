@@ -8,6 +8,7 @@
 # 2026-12-12	ralcraft	Show non-amino-acid residues (waters, ligands, ions) switch, off
 # 2026-12-12	ralcraft	The three switches side by side in three columns
 # 2026-12-12	ralcraft	Calculates straight away when opened from an ensemble example
+# 2026-12-13	ralcraft	Superposition redone when the locations change
 import pandas as pd
 import streamlit as st
 from streamlit import session_state as ss
@@ -65,7 +66,7 @@ with calc_box:
         ref = st.radio("Superpose onto", codes + [NO_REF], key="atom_ref", horizontal=True,
                            help="Every structure is superposed onto this one, on the CA atoms of the residues that match it: same residue number, insertion code and amino acid, in chains paired by those matches")
         if ref != NO_REF:
-            align_key = (key, ref, tuple(sorted(ss.get("chain_off", set()))))
+            align_key = (key, ref, dm.view_key())
             if ss.get("atom_align_key") != align_key:
                 with st.spinner("Superposing..."):
                     aligned, summary = superpose(df.rename(columns={"atom": "atom_name"}), ref)

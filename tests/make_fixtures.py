@@ -1,6 +1,7 @@
 # 2026-12-11	ralcraft	Geometry fixtures from the old loader and geometry, before step 4
 # 2026-12-12	ralcraft	Fixtures now from stru loader and new geometry
 # 2026-12-12	ralcraft	Imports use renamed packages (structure, geometry, space, density)
+# 2026-12-13	ralcraft	Fixtures regenerated: every alternate, covers column
 
 from pathlib import Path
 from plumb.structure.loader import load_structure

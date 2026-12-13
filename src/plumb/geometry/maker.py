@@ -10,6 +10,7 @@
 # 2026-12-12	ralcraft	dssp column from copied pydssp_numpy
 # 2026-12-12	ralcraft	Imports use renamed packages (structure, geometry, space, density)
 # 2026-12-12	ralcraft	Renamed from geom/geometry.py to geometry/maker.py
+# 2026-12-13	ralcraft	Every alternate measured; atoms joined only where covers overlap
 
 import itertools
 import math
@@ -18,7 +19,7 @@ import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
 from plumb.geometry import geocalculator as calc
-from plumb.structure.pdbobject import separation, parse_criteria
+from plumb.structure.pdbobject import separation, parse_criteria, covers_text
 from plumb.structure.dssp import assign_dssp
 
 SHORTHANDS = {
@@ -28,10 +29,10 @@ SHORTHANDS = {
     "tau": "N:CA:C",
 }
 KINDS = {"MAXDIS|": "max", "MINDIS|": "min", "SUMDIS|": "sum"}
-HUES = ["pdb_code", "resolution", "aa", "altlocs", "dssp", "chain", "rid", "icode"]
+HUES = ["pdb_code", "resolution", "aa", "altlocs", "covers", "dssp", "chain", "rid", "icode"]
 PARTS = ["info", "motif", "occ", "bf", "rid2", "rid3", "rid4"]
 FIRST_RADIUS = 8.0
-EMPTY = (math.nan, "", "", math.nan, math.nan, math.nan, math.nan, math.nan)
+EMPTY = (math.nan, "", "", math.nan, math.nan, math.nan, math.nan, math.nan, None)
 
 
 class GeometryMaker:
@@ -52,8 +53,6 @@ class GeometryMaker:
             dssp = assign_dssp(pobj)
             for chain, resdic in pobj.chains.items():
                 for res in resdic.values():
-                    hue = {"pdb_code": pobj.pdb_code, "resolution": pobj.resolution, "aa": res.amino_acid, "altlocs": res.altlocs, "dssp": dssp.get(id(res), ""),
-                           "chain": chain, "rid": res.rid, "icode": res.icode}
                     found = []
                     for kind, geo_atoms in measures:
                         matches = one_measure(space, res, geo_atoms, kind)
@@ -62,6 +61,15 @@ class GeometryMaker:
                         missing = [math.isnan(m[0]) for m in combo]
                         if all(missing) or (complete and any(missing)):
                             continue
+                        # the measures in one row must share an alternate location
+                        covers = space["everything"]
+                        for m in combo:
+                            if m[-1] is not None:
+                                covers = covers & m[-1]
+                        if len(covers) == 0:
+                            continue
+                        hue = {"pdb_code": pobj.pdb_code, "resolution": pobj.resolution, "aa": row_aa(res, covers), "altlocs": res.altlocs,
+                               "covers": covers_text(covers), "dssp": dssp.get(id(res), ""), "chain": chain, "rid": res.rid, "icode": res.icode}
                         row = [hue[h] for h in hues] + [m[0] for m in combo]
                         for i in range(1, len(PARTS) + 1):
                             row += [m[i] for m in combo]
@@ -79,6 +87,14 @@ class GeometryMaker:
         for ky, vls in exclusions.items():
             df = df[~df[ky].isin(vls)]
         return df
+
+
+def row_aa(res, covers):
+    # at a position with two amino acids, the one of the alternate this row covers
+    for a in res.all_atoms:
+        if a.altloc != "" and len(a.covers & covers) > 0:
+            return a.aa
+    return res.amino_acid
 
 
 def shorthand_name(geo):
@@ -142,11 +158,12 @@ def build_space(pobj):
         for res in resdic.values():
             if res.seq is not None:
                 index[(res.label_chain, res.seq)] = res
-            atoms += list(res.atoms.values())
+            atoms += res.all_atoms
     coords = np.array([[a.x, a.y, a.z] for a in atoms]).reshape(-1, 3)
     tree = cKDTree(coords) if len(atoms) > 0 else None
     extent = float(np.linalg.norm(coords.max(axis=0) - coords.min(axis=0))) if len(atoms) > 0 else 0.0
-    return {"index": index, "atoms": atoms, "tree": tree, "extent": extent}
+    everything = frozenset(pobj.altloc_letters) if pobj.altloc_letters else frozenset([""])
+    return {"index": index, "atoms": atoms, "tree": tree, "extent": extent, "everything": everything}
 
 
 def offset_residue(index, res, offset):
@@ -169,7 +186,7 @@ def start_atoms(index, res, geo_atom):
         return []
     found = []
     for name in geo_atom["names"]:
-        for atm in target.atoms.values():
+        for atm in target.all_atoms:
             if atm.matchesCriteria(geo_atom["criteria"]) and atom_matches(atm, name, geo_atom["element"]):
                 found.append(atm)
     return found
@@ -181,7 +198,7 @@ def candidate_atoms(index, res, geo_atom):
         return []
     found = []
     for name in geo_atom["names"]:
-        for atm in target.atoms.values():
+        for atm in target.all_atoms:
             if atom_matches(atm, name, geo_atom["element"]):
                 found.append(atm)
     return found
@@ -199,7 +216,7 @@ def dis_upper(criteria):
     return min(uppers) if uppers else None
 
 
-def search_atoms(space, atom, used, geo_atom):
+def search_atoms(space, atom, used, geo_atom, covers):
     if space["tree"] is None:
         return []
     taken = set(map(id, used))
@@ -214,7 +231,7 @@ def search_atoms(space, atom, used, geo_atom):
         for i in idxs:
             atm = space["atoms"][i]
             rank = name_rank(atm, geo_atom)
-            if rank is None or id(atm) in taken or (farthest > 0 and separation(atom.res, atm.res) < farthest):
+            if rank is None or id(atm) in taken or len(atm.covers & covers) == 0 or (farthest > 0 and separation(atom.res, atm.res) < farthest):
                 continue
             dis = calc.getDistance(atom.x, atom.y, atom.z, atm.x, atm.y, atm.z)
             if atm.matchesCriteria(geo_atom["criteria"], residues=[atom.res], dis=dis):
@@ -223,29 +240,32 @@ def search_atoms(space, atom, used, geo_atom):
             break
         radius *= 2
     found.sort(key=lambda f: f[:3])
-    if nearest == -1:
-        return [f[3] for f in found]
-    if nearest < len(found):
-        return [found[nearest][3]]
-    return []
+    return per_location([f[3] for f in found], covers, nearest)
 
 
-def nearest_atoms(atom, used, candidates, geo_atom):
+def nearest_atoms(atom, used, candidates, geo_atom, covers):
     taken = set(map(id, used))
     disses = []
     for atm in candidates:
-        if id(atm) in taken:
+        if id(atm) in taken or len(atm.covers & covers) == 0:
             continue
         dis = calc.getDistance(atom.x, atom.y, atom.z, atm.x, atm.y, atm.z)
         if atm.matchesCriteria(geo_atom["criteria"], residues=[atom.res], dis=dis):
             disses.append((atm, dis))
     disses = sorted(disses, key=itemgetter(1))
-    nearest = geo_atom["nearest"]
-    if nearest == -1:
-        return [atm for atm, dis in disses]
-    if nearest < len(disses):
-        return [disses[nearest][0]]
-    return []
+    return per_location([atm for atm, dis in disses], covers, geo_atom["nearest"])
+
+
+def per_location(ranked, covers, nearest):
+    # nearest is chosen separately for each alternate location: each atom comes with the locations it was chosen for
+    chosen = {}
+    for letter in sorted(covers):
+        fits = [a for a in ranked if letter in a.covers]
+        picks = fits if nearest == -1 else (fits[nearest:nearest + 1] if nearest < len(fits) else [])
+        for a in picks:
+            chosen.setdefault(id(a), (a, set()))[1].add(letter)
+    order = {id(a): i for i, a in enumerate(ranked)}
+    return [(a, frozenset(ls)) for a, ls in sorted(chosen.values(), key=lambda c: order[id(c[0])])]
 
 
 def one_measure(space, res, geo_atoms, kind):
@@ -253,23 +273,24 @@ def one_measure(space, res, geo_atoms, kind):
         return []
     found = []
     for atom in start_atoms(space["index"], res, geo_atoms[0]):
-        for atoms in chains(space, [atom], res, geo_atoms[1:]):
-            found.append(result_row(atoms, measure(atoms, kind)))
+        for atoms, covers in chains(space, [atom], atom.covers, res, geo_atoms[1:]):
+            found.append(result_row(atoms, measure(atoms, kind)) + (covers,))
     return found
 
 
-def chains(space, used, anchor, rest):
+def chains(space, used, covers, anchor, rest):
+    # atoms are joined only when they share an alternate location: covers is what they all share
     if len(rest) == 0:
-        return [used]
+        return [(used, covers)]
     prev = used[-1]
     geo_atom = rest[0]
     if geo_atom["search"]:
-        nexts = search_atoms(space, prev, used, geo_atom)
+        nexts = search_atoms(space, prev, used, geo_atom, covers)
     else:
-        nexts = nearest_atoms(prev, used, candidate_atoms(space["index"], anchor, geo_atom), geo_atom)
+        nexts = nearest_atoms(prev, used, candidate_atoms(space["index"], anchor, geo_atom), geo_atom, covers)
     out = []
-    for atm in nexts:
-        out += chains(space, used + [atm], atm.res if geo_atom["search"] else anchor, rest[1:])
+    for atm, letters in nexts:
+        out += chains(space, used + [atm], letters, atm.res if geo_atom["search"] else anchor, rest[1:])
     return out
 
 
@@ -304,7 +325,7 @@ def distance(a, b):
 def result_row(atoms, val):
     n = len(atoms)
     info = "".join(a.infoAtom() for a in atoms)
-    motif = "|".join(a.res.amino_acid for a in atoms)
+    motif = "|".join(a.aa for a in atoms)
     occ = sum(a.occupancy for a in atoms) / n
     bf = sum(a.bfactor for a in atoms) / n
     rids = [a.res.rid for a in atoms[1:]] + [0] * (4 - n)

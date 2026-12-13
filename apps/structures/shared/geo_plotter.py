@@ -32,11 +32,19 @@
 # 2026-12-13	ralcraft	Atom Map view: 3D, or flat xy, yz, zx; unused 1d/2d code removed
 # 2026-12-13	ralcraft	Flat Atom Map views: bigger dots, element sizes scaled to match
 # 2026-12-13	ralcraft	Element hue: only C, N, O see-through, others solid
+# 2026-12-13	ralcraft	Engh & Huber histograms share bins and range per column
+# 2026-12-13	ralcraft	Blank text hue (no altlocs) pale grey and faded
+# 2026-12-13	ralcraft	covers hue; Engh & Huber skips empty per-structure panels
+# 2026-12-13	ralcraft	Sidebar Highlight: chosen residues coloured, the rest grey behind
+# 2026-12-13	ralcraft	Number hues no longer turned grey as blank
+# 2026-12-13	ralcraft	Ramachandran: residues not highlighted are cream
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objs as go
 from shared import config as cfg
+from shared import state
+from plumb.report import highlight as hl
 from plumb.structure import elements
 import numpy as np
 import math
@@ -94,7 +102,17 @@ SEE_THROUGH = ["C", "N", "O"]
 
 def plot_cols(df):
     # info_ columns are text describing the atoms matched, not something to plot
-    return [c for c in df.columns if not c.startswith("info_")]
+    return [c for c in df.columns if not c.startswith("info_") and c != "highlighted"]
+
+
+def marked(df, partner=None):
+    # the sidebar's Highlight: a highlighted column, or the table unchanged when off or unreadable
+    if df is None:
+        return df
+    try:
+        return hl.mark(df, state.active_highlight(), partner)
+    except ValueError:
+        return df
 
 
 def aa_colours(df, hue):
@@ -109,6 +127,23 @@ def aa_colours(df, hue):
     order = AAS + sorted(set(df["aa"]) - set(AAS))
     return dict(color_discrete_map=AA_COLOURS, category_orders={"aa": order})
 
+
+
+BLANK_GREY = "#cccccc"
+BLANK_OPACITY = 0.3
+
+
+def fade_blank(fig):
+    # an empty text hue (e.g. residues with no altlocs) is pale grey, see-through and drawn first
+    # a number hue's single trace also has no name, but its colours are an array, so it is left alone
+    blank = [t for t in fig.data if t.name == "" and (t.marker.color is None or isinstance(t.marker.color, str))]
+    for t in blank:
+        t.name = "none"
+        t.legendgroup = "none"
+        t.marker.color = BLANK_GREY
+        t.marker.opacity = BLANK_OPACITY
+    fig.data = tuple(blank + [t for t in fig.data if t not in blank])
+    return fig
 
 
 def residue_label(df):
@@ -138,6 +173,7 @@ def geo_plot(df_geos, headings=True, button=True):
         if len(df_geos.index) > 0:
             if headings:
                 st.write("### (3/3) Visualisation")
+            df_geos = marked(df_geos)
             ax_cols = plot_cols(df_geos)
             ax_colsZ = plot_cols(df_geos)
             ax_colsZ.insert(0,"Probability density plot")
@@ -158,8 +194,11 @@ def geo_plot(df_geos, headings=True, button=True):
                     fig = px.density_contour(df_geos, x=x_ax1, y=y_ax1, title="", height=CORR_HEIGHT)
                     fig.update_traces(contours_coloring="fill", contours_showlabels = True)
                 else:
-                    fig = px.scatter(df_geos.assign(residue=residue_label(df_geos)), x=x_ax1, y=y_ax1, color=z_ax1, **aa_colours(df_geos, z_ax1), title="", height=CORR_HEIGHT, opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis,
+                    shown, rest = hl.split(df_geos)
+                    fig = px.scatter(shown.assign(residue=residue_label(shown)), x=x_ax1, y=y_ax1, color=z_ax1, **aa_colours(df_geos, z_ax1), title="", height=CORR_HEIGHT, opacity=0.7,color_continuous_scale=px.colors.sequential.Viridis,
                                      hover_name="residue", hover_data={"pdb_code": True})
+                    fade_blank(fig)
+                    hl.grey(fig, rest, x_ax1, y_ax1, hover=rest["pdb_code"].astype(str) + " " + residue_label(rest))
                 st.plotly_chart(fig, width="stretch")
                 missing_caption(df_geos)
                 
@@ -182,12 +221,16 @@ def diff_plot(df_diff):
     else:
         fig = px.scatter(df.assign(residue=residue_label(df)), x=x_ax, y=y_ax, color=z_ax, **aa_colours(df, z_ax), title="", height=CORR_HEIGHT, opacity=0.7,
                          color_continuous_scale=px.colors.sequential.Viridis, hover_name="residue", hover_data={"pair": True})
+        fade_blank(fig)
     st.plotly_chart(fig, width="stretch")
 
 
 def rama_fig(df, title, hue, img, df_all):
+    df, rest = hl.split(df)
     fig = px.scatter(df.assign(residue=residue_label(df)), x="C-1:N:CA:C", y="N:CA:C:N+1", color=hue, **aa_colours(df_all, hue), title="", opacity=0.6, color_continuous_scale="temps",
                      hover_name="residue", hover_data={"pdb_code": True})
+    fade_blank(fig)
+    hl.grey(fig, rest, "C-1:N:CA:C", "N:CA:C:N+1", hover=rest["pdb_code"].astype(str) + " " + residue_label(rest), style="cream")
     fig.update_layout(title=title, autosize=False,
         xaxis=dict(zeroline=False, domain=[0, 0.85], showgrid=False, range=[-180, 180]),
         yaxis=dict(zeroline=False, domain=[0, 0.85], showgrid=False, range=[-180, 180], scaleanchor="x", scaleratio=1, constrain="domain"),
@@ -210,10 +253,10 @@ def geo_plot_ramachandran(df_geos, headings=True, button=True):
     if df_geos is None or len(df_geos.index) == 0:
         return
     df_missing = df_geos
-    df_geos = df_geos.dropna(subset=["C-1:N:CA:C", "N:CA:C:N+1"])
+    df_geos = marked(df_geos.dropna(subset=["C-1:N:CA:C", "N:CA:C:N+1"]))
     if headings:
         st.write("### Overlay Ramachandran")
-    ax_colsZ = [c for c in ["aa","dssp","altlocs","pdb_code","resolution","chain","rid","bf_C-1:N:CA:C","bf_N:CA:C:N+1"] if c in df_geos.columns]
+    ax_colsZ = [c for c in ["aa","dssp","altlocs","covers","pdb_code","resolution","chain","rid","bf_C-1:N:CA:C","bf_N:CA:C:N+1"] if c in df_geos.columns]
     pdbs = sorted(set(df_geos["pdb_code"]))
     sets = [("All structures", df_geos)] if len(pdbs) > 1 else []
     sets += [(pdb, df_geos[df_geos.pdb_code == pdb]) for pdb in pdbs]
@@ -252,7 +295,8 @@ def space_plot(df_atoms, headings=True, button=True, ref=None):
         return
     if headings:
         st.write("### (3/3) Visualisation")
-    ax_colsZ = list(df_atoms.columns)
+    df_atoms = marked(df_atoms)
+    ax_colsZ = plot_cols(df_atoms)
     cols = st.columns([2, 2, 2])
     with cols[0]:
         pdbs = list(df_atoms["pdb_code"].unique())
@@ -269,6 +313,7 @@ def space_plot(df_atoms, headings=True, button=True, ref=None):
     df_use = df_use.assign(residue=df_use["pdb_code"].astype(str) + " " + residue_label(df_use) + " " + df_use["atom"].astype(str))
     if button and not st.button("Calculate geo plot"):
         return
+    df_use, rest = hl.split(df_use)
     axes = dict(x="x", y="y", z="z") if view == "3D" else dict(x=view[0], y=view[1])
     scatter = px.scatter_3d if view == "3D" else px.scatter
     points = go.Scatter3d if view == "3D" else go.Scattergl
@@ -311,6 +356,10 @@ def space_plot(df_atoms, headings=True, button=True, ref=None):
     else:
         fig.update_yaxes(scaleanchor="x", scaleratio=1)
         fig.update_layout(plot_bgcolor="white", xaxis_title=f"{view[0]} (Å)", yaxis_title=f"{view[1]} (Å)")
+    fade_blank(fig)
+    if len(rest.index) > 0:
+        hl.grey(fig, rest, axes["x"], axes["y"], axes.get("z"), hover=rest["residue"])
+        fig.data[0].marker.size = base
     fig.update_layout(margin=dict(l=0, r=0, t=0, b=0), legend=dict(itemsizing="constant", font=dict(size=14)))
     st.plotly_chart(fig, width="stretch")
 
@@ -357,7 +406,7 @@ def contact_plot(df_geo, headings=True, button=True):
         if len(df_geo.index) == 0:
             st.caption("No contacts between the chosen chains.")
             return
-    df_geo = with_elements(df_geo, "info_distance")
+    df_geo = marked(with_elements(df_geo, "info_distance"), ("info_distance", "rid2_distance"))
     ax_colsZ = plot_cols(df_geo)
     cols = st.columns([1,6,6,1])
     with cols[1]:
@@ -380,9 +429,12 @@ def contact_plot(df_geo, headings=True, button=True):
         colours = aa_colours(df_all, hue)
         if hue in ["element", "element_from"]:
             colours = dict(color_discrete_map={e: elements.colour(e) for e in df_all[hue].unique()})
-        fig = px.scatter(df_geo, x="rid", y="rid2_distance", color=hue, **colours, title="",
+        shown, rest = hl.split(df_geo)
+        fig = px.scatter(shown, x="rid", y="rid2_distance", color=hue, **colours, title="",
                          opacity=0.7, color_continuous_scale=px.colors.sequential.Agsunset, custom_data=custom)
         fig.update_traces(hovertemplate=hover + "<extra></extra>")
+        fade_blank(fig)
+        hl.grey(fig, rest, "rid", "rid2_distance", hover=rest["pdb_code"].astype(str) + "<br>residue: " + rest["atom1"] + "<br>contact: " + rest["atom2"])
         lo = int(min(min(df_geo["rid"]), min(df_geo["rid2_distance"])))
         hi = int(max(max(df_geo["rid"]), max(df_geo["rid2_distance"])))
         names = residue_names(df_geo.sort_values("pdb_code"))
@@ -414,6 +466,15 @@ EH_2006_median["C-1:N:CA"]= (121.7,122,122.3)
 
 
 
+def eh_bins(values, ideal, n=30):
+    vals = list(values) + ([ideal] if ideal != 0 else [])
+    lo, hi = min(vals), max(vals)
+    if hi == lo:
+        lo, hi = lo - 0.5, hi + 0.5
+    size = (hi - lo) / n
+    return dict(start=lo, end=hi + size, size=size), [lo - size, hi + 2 * size]
+
+
 def val_plot(df_geos,geo,headings=True, button=True):
     cfg.init()
     if df_geos is not None:        
@@ -421,6 +482,7 @@ def val_plot(df_geos,geo,headings=True, button=True):
             if headings:
                 st.write("### Validation")
 
+            df_geos = marked(df_geos)
             val_lines = 0,0,0
             if geo in EH_2006_median:
                 val_lines = EH_2006_median[geo]
@@ -432,6 +494,8 @@ def val_plot(df_geos,geo,headings=True, button=True):
                     cols[col].write(f"**{name}**")
                 pdb_colours = aa_colours(df_geos, "pdb_code")
                 pdbs = pdb_colours["category_orders"]["pdb_code"]
+                col_rows = {1: df_geos[~df_geos.aa.isin(["PRO", "GLY"])], 2: df_geos[df_geos.aa == "PRO"], 3: df_geos[df_geos.aa == "GLY"]}
+                col_bins = {c: eh_bins(d[geo].dropna(), val_lines[c - 1]) for c, d in col_rows.items() if d[geo].notna().any()}
                 if len(pdbs) > 1:
                     # first summarise
                     plots_obj = []
@@ -440,6 +504,7 @@ def val_plot(df_geos,geo,headings=True, button=True):
                     plots_obj.append((3,"GLY",val_lines[2],df_geos[df_geos.aa == "GLY"]))
                     for col,aa,val_line,df in plots_obj:                
                             with cols[col]:                
+                                df, rest = hl.split(df)
                                 fig = px.histogram(df, 
                                                     x=geo,
                                                     title=f"All structures ({len(df.index)})",
@@ -449,7 +514,11 @@ def val_plot(df_geos,geo,headings=True, button=True):
                                     fig.add_vline(x=val_line, line_dash = 'dash', line_color = 'crimson', annotation_text=f"E&H",annotation_textangle=55,annotation_position="top")
                                 
                                 fig.update_annotations(font=dict(color="black"))
-                                fig.update_traces(marker=dict(line=dict(width=0.2,color='white')))                                                         
+                                fig.update_traces(marker=dict(line=dict(width=0.2,color='white')))
+                                if col in col_bins:
+                                    fig.update_traces(xbins=col_bins[col][0])
+                                    fig.update_xaxes(range=col_bins[col][1])
+                                hl.grey_histogram(fig, rest, geo, col_bins[col][0] if col in col_bins else None)
                                 st.plotly_chart(fig, width="stretch")
 
                 
@@ -461,19 +530,28 @@ def val_plot(df_geos,geo,headings=True, button=True):
                     plots_obj.append((3,"GLY",val_lines[2],df_geos_pdb[df_geos_pdb.aa == "GLY"]))
                     for col,aa,val_line,df in plots_obj:                
                         with cols[col]:                
+                            if df[geo].notna().sum() == 0:
+                                st.caption(f"{pdb}: no {aa} residues")
+                                continue
+                            df, rest = hl.split(df)
                             fig = px.histogram(df, 
                                                 x=geo,
-                                                title=f"{pdb} ({len(df.index)})",                                            
+                                                title=f"{pdb} ({len(df.index)}{' highlighted' if len(rest.index) > 0 else ''})",                                            
                                                 color_discrete_sequence=[pdb_colours["color_discrete_map"][pdb]],opacity=1)
-                            fig.add_vline(x=np.median(df[geo]), line_dash = 'dash', line_color = 'Gold', annotation_text="median",annotation_textangle=55,annotation_position="top")
-                            fig.add_vline(x=np.quantile(df[geo],0.25), line_dash = 'dash', line_color = 'Gold', annotation_text="25%",annotation_textangle=55,annotation_position="top")
-                            fig.add_vline(x=np.quantile(df[geo],0.75), line_dash = 'dash', line_color = 'Gold', annotation_text="75%",annotation_textangle=55,annotation_position="top")
+                            if df[geo].notna().sum() > 0:
+                                fig.add_vline(x=np.median(df[geo]), line_dash = 'dash', line_color = 'Gold', annotation_text="median",annotation_textangle=55,annotation_position="top")
+                                fig.add_vline(x=np.quantile(df[geo],0.25), line_dash = 'dash', line_color = 'Gold', annotation_text="25%",annotation_textangle=55,annotation_position="top")
+                                fig.add_vline(x=np.quantile(df[geo],0.75), line_dash = 'dash', line_color = 'Gold', annotation_text="75%",annotation_textangle=55,annotation_position="top")
                             if val_line != 0:                         
                                 fig.add_vline(x=val_line, line_dash = 'dash', line_color = 'crimson', annotation_text=f"E&H",annotation_textangle=55,annotation_position="top")
 
                             #fig.update_annotations(font=dict(family="sans serif", size=14, color="navy"))
                             fig.update_annotations(font=dict(color="black"))
-                            fig.update_traces(marker=dict(line=dict(width=0.2,color='white')))                                 
+                            fig.update_traces(marker=dict(line=dict(width=0.2,color='white')))
+                            if col in col_bins:
+                                fig.update_traces(xbins=col_bins[col][0])
+                                fig.update_xaxes(range=col_bins[col][1])
+                            hl.grey_histogram(fig, rest, geo, col_bins[col][0] if col in col_bins else None)
                             #if len(geo.split(":")) == 2:
                             #    fig.update_traces(xbins=dict(size=0.0025))
                             #else:

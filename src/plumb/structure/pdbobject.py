@@ -4,6 +4,7 @@
 # 2026-12-12	ralcraft	rid criterion limits read as decimals
 # 2026-12-12	ralcraft	Criteria parsed once; one limits check for rid, dis, occ
 # 2026-12-12	ralcraft	Imports use renamed packages (structure, geometry, space, density)
+# 2026-12-13	ralcraft	All alternates kept with what they cover; atoms stays the A position
 
 from plumb.space import vectorthree as v3
 from plumb.structure import select as sel
@@ -93,21 +94,31 @@ class PdbObject(object):
         self.altloc = altloc
         m = sel.choose_model(st, model)
         self.model = m.num
+        everything = frozenset(self.altloc_letters) if self.altloc_letters else frozenset([""])
         atom_no = 0
         ridx = 0
         for ch in m:
-            chosen = [sel.choose_position(v, altloc) for v in sel.positions(ch)]
+            groups = sel.positions(ch)
+            chosen = [sel.choose_position(v, altloc) for v in groups]
             seqs = sel.sequence_numbers(chosen)
             resdic = self.chains.setdefault(ch.name, {})
-            for (r, atoms, letter, summary), seq in zip(chosen, seqs):
+            for variants, (r, atoms, letter, summary), seq in zip(groups, chosen, seqs):
                 icode = r.seqid.icode.strip()
                 resd = PdbResidue(r.name, r.seqid.num, ridx, icode, seq, r.subchain, summary)
-                for a in atoms:
+                made = {}
+                # every alternate is kept in all_atoms; atoms is the one position at altloc (A by default)
+                for gr, a, covers in sel.covered_atoms(variants, everything):
                     atom_no += 1
                     alt = "" if a.altloc == sel.NOALT else a.altloc
                     element = a.element.name.upper()
-                    one_atom = PdbAtom(ch.name, resd, element, a.name, atom_no, "Y" if alt else "N", a.occ, a.b_iso, a.pos.x, a.pos.y, a.pos.z, alt)
-                    self.add_line_string(atom_no, r.seqid.num, r.name, a.name, ch.name, alt, a.pos.x, a.pos.y, a.pos.z, a.occ, a.b_iso, element)
+                    one_atom = PdbAtom(ch.name, resd, element, a.name, atom_no, "Y" if alt else "N", a.occ, a.b_iso, a.pos.x, a.pos.y, a.pos.z, alt, covers, gr.name)
+                    made.setdefault((a.name, alt), one_atom)
+                    made[(gr.name, a.name, alt)] = one_atom
+                    resd.all_atoms.append(one_atom)
+                for a in atoms:
+                    alt = "" if a.altloc == sel.NOALT else a.altloc
+                    one_atom = made.get((r.name, a.name, alt), made[(a.name, alt)])
+                    self.add_line_string(one_atom.atom_no, r.seqid.num, r.name, a.name, ch.name, alt, a.pos.x, a.pos.y, a.pos.z, a.occ, a.b_iso, one_atom.atom_type)
                     resd.atoms[a.name] = one_atom
                 resdic[resd.label] = resd
                 ridx += 1
@@ -232,14 +243,14 @@ class PdbObject(object):
         dicdfs = []
         for chain,resdic in self.chains.items():
             for no,res in resdic.items():
-                for attype,atm in res.atoms.items():
+                for atm in res.all_atoms:
                     dic={'pdbCode':self.pdb_code,'resolution':self.resolution,
-                    'chain':atm.chain,'aa':res.amino_acid,'rid':res.rid,'ridx':res.ridx,
+                    'chain':atm.chain,'aa':atm.aa,'rid':res.rid,'ridx':res.ridx,
                     'atom':atm.atom_name, 'atomNo':atm.atom_no,'element':atm.atom_type,
                     'bfactor':atm.bfactor, 'occupancy':atm.occupancy,
                     'x':atm.x, 'y':atm.y, 'z':atm.z,
                     'icode':res.icode, 'seq':res.seq, 'label_chain':res.label_chain,
-                    'altloc':atm.altloc, 'altlocs':res.altlocs}
+                    'altloc':atm.altloc, 'altlocs':res.altlocs, 'covers':covers_text(atm.covers)}
                     dicdfs.append(dic)
         return pd.DataFrame(dicdfs)
 
@@ -289,9 +300,14 @@ class PdbObject(object):
 
 
 
+def covers_text(covers):
+    return "".join(sorted(covers))
+
+
 class PdbResidue:
     def __init__(self, amino_acid, rid, ridx, icode="", seq=None, label_chain="", altlocs=""):
         self.atoms = {}
+        self.all_atoms = []
         self.elements = {}
         self.amino_acid = amino_acid
         self.rid = rid
@@ -312,7 +328,7 @@ class PdbResidue:
 
 
 class PdbAtom:
-    def __init__(self, chain,res,atom_type,atom_name,atom_no,disordered,occupancy,bfactor,x,y,z,altloc=""):
+    def __init__(self, chain,res,atom_type,atom_name,atom_no,disordered,occupancy,bfactor,x,y,z,altloc="",covers=frozenset([""]),aa=None):
         self.info = {}
         self.chain = chain
         self.res = res
@@ -326,6 +342,8 @@ class PdbAtom:
         self.y = y
         self.z = z
         self.altloc = altloc
+        self.covers = covers
+        self.aa = aa if aa is not None else res.amino_acid
 
     def __str__(self):
         delim = "\t"
@@ -333,11 +351,11 @@ class PdbAtom:
 
     def infoAtom(self):
         delim = "|"
-        return f"({self.chain}{delim}{self.res.infoResd()}{delim}{self.atom_name}{delim}{self.atom_no})"
+        return f"({self.chain}{delim}{self.aa}{delim}{self.res.label}{delim}{self.atom_name}{delim}{self.atom_no})"
 
     def matchesCriteria(self, criteria, residues=[], dis=-1):
         for key, op, value in parse_criteria(criteria):
-            aa = self.res.amino_acid.upper()
+            aa = self.aa.upper()
             if key == "aa":
                 if not (aa == value or (value == "20" and aa.lower() in amino_acids)):
                     return False

@@ -1,5 +1,6 @@
 # 2026-12-12	ralcraft	Tests for geometry differences between every pair of structures
 # 2026-12-12	ralcraft	Chain pairing: a renamed chain still matches; unrelated chain does not
+# 2026-12-13	ralcraft	Copy compared on matching covers
 import math
 import pandas as pd
 from make_fixtures import geometry_df
@@ -57,7 +58,7 @@ def test_real_structures():
     df2 = df[df.pdb_code == "1ejg"].copy()
     df2["pdb_code"] = "copy"
     d = differences(pd.concat([df, df2], ignore_index=True))
-    same = d[(d.pdb_code_1 == "1ejg") & (d.pdb_code_2 == "copy")]
+    same = d[(d.pdb_code_1 == "1ejg") & (d.pdb_code_2 == "copy") & (d.covers_1 == d.covers_2)]
     assert len(same) == (df.pdb_code == "1ejg").sum()
     assert same["d_N:CA"].abs().max() == 0
     assert not math.isnan(same["d_phi"].abs().max())

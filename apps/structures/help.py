@@ -1,4 +1,8 @@
 # 2026-12-12	ralcraft	Iron written (FE), elements from the file
+# 2026-12-13	ralcraft	Alternate locations section: 1ejg:B, altlocs hue
+# 2026-12-13	ralcraft	Restrictions rewritten for the gemmi loader
+# 2026-12-13	ralcraft	Alternate locations: covers and the Locations popup, not 1ejg:B
+# 2026-12-13	ralcraft	Highlight popup described
 import streamlit as st
 from shared import config as cfg
 from shared import header as hd
@@ -24,14 +28,43 @@ PLUMB is free and open to all, with no login, registration or email address.
 - **Tracking:** PLUMB does not use analytics or track you. The hosting service may keep standard server logs.
 """)
 
-st.write("### Restrictions")
+st.write("### Alternate locations")
 st.write("""
-        The data is restricted to only those atoms that make a reasonable contribution to the protein geometry. 
-        Atoms with occupancy less than 1 and atoms that are part of a set of possible mutation locations are excluded automatically.
+Where a residue was modelled in more than one position, its atoms carry alternate location letters (A, B, ...).
+PLUMB reads every location, and each atom **covers** the locations it stands for: an atom shared by all positions covers them all (e.g. ABC),
+and an atom with a letter covers that letter. A residue's first letter also covers the letters that residue doesn't have,
+so in a structure with A, B and C, a residue with only A and B has A atoms covering AC.
 
-        The data is not automatically restricted to standard amino acids - HOH, HM8 and any other HETATMs are included by default. 
-        HETATMs can be excluded explicitly, or the 20 standard amino acids can be specified explicitly with the criterion aa|20
-        """)
+- **Measures stay within one location:** atoms are only joined when their covers overlap, and the **covers** column gives what the row's atoms share.
+  N:CA:C with a shared N and CA and a B-only C covers B; an A atom is never joined to a B atom.
+- **More than one row per residue:** a residue with alternates gives a row for each location its measures differ in, such as one covering A and one covering B.
+- **Choosing locations:** the **Locations** popup beside Chains has a tick box for each letter of each structure. A row is kept if any location it covers is ticked,
+  so ticking only B shows the B rows and the rows shared by every location. Residues without alternates are always kept.
+- **Comparing locations:** use **covers** as a hue, or Differences, which compares each location with each.
+- **Seeing where they are:** the **altlocs** column lists the letters each residue has (e.g. A:THR,B:THR). Residues without alternate locations show as **none**, in pale grey, in both columns.
+- **Two amino acids at one position** are labelled with letters too; each location then gives its own amino acid.
+""")
+
+st.write("### Highlight")
+st.write("""
+The **Highlight** popup in the Structures list picks residues to draw in colour on every plot; the rest are grey and see-through behind them.
+Write residue numbers and amino acids separated by commas, e.g. `22, 30-35, A 12, CYS`. A number with no chain is in every chain,
+insertion codes are ignored, and the same residues are highlighted in every structure.
+On a contact map a contact is highlighted when either of its residues is. Colour scales and legends follow the highlighted residues.
+The switch turns highlighting off without losing the list, and reports and saved structure sets in My Settings keep it.
+""")
+
+st.write("### What PLUMB reads from a structure")
+st.write("""
+- **Format:** mmCIF from the PDB and AlphaFold DB. Uploads can be mmCIF or PDB format.
+- **Models:** model 1 only, e.g. the first model of an NMR ensemble.
+- **Alternate locations:** all of them, as described above.
+- **Occupancy:** atoms are used whatever their occupancy. The **occ_** columns give it, and the **occ** criterion selects on it, e.g. occ|>0.5.
+- **Insertion codes:** residues such as 52A are included. **rid** stays the number, 52, and the **icode** column gives the letter.
+- **Chains:** +1 and -1 stay within one chain; searches for nearby atoms cross chains.
+- **Water and ligands** are included. Use the criterion **aa|20** to keep only the 20 standard amino acids.
+- **Elements** are read from the structure file, so iron is (FE) and selenium (SE).
+""")
 
 st.write("### Shorthands")
 st.write("These names can be used in place of the atoms, in any case. The column and plot axis then take the shorthand name.")

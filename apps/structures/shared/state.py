@@ -9,6 +9,10 @@
 # 2026-12-13	ralcraft	Try Iron report: all structures on one map, hue aa
 # 2026-12-13	ralcraft	Try Iron report coloured by contact atom element
 # 2026-12-13	ralcraft	Try Iron report coloured by element pair
+# 2026-12-13	ralcraft	Altloc suffix (1ejg:B) kept in links and AlphaFold lookup
+# 2026-12-13	ralcraft	1ejg:B removed; loc_off: alternate locations hidden
+# 2026-12-13	ralcraft	Try Iron report item in the plumb.report format
+# 2026-12-13	ralcraft	highlight and hl_on: residues highlighted on every plot
 import requests
 from streamlit import session_state as ss
 from plumb.structure import loader as pl
@@ -40,6 +44,11 @@ def init():
         ss.editing = False
     if "chain_off" not in ss:
         ss.chain_off = set()
+    if "loc_off" not in ss:
+        ss.loc_off = set()
+    if "highlight" not in ss:
+        ss.highlight = ""
+        ss.hl_on = True
     af_version()
 
 
@@ -78,7 +87,7 @@ def load_iron():
     from shared.search_builder import PRESETS
     set_structures(["5d8v", "4u9h", "5jsk"])
     ss.editing = False
-    ss.rep_items = [{"kind": "Contact map", "show": ["All"], "measure": PRESETS["contacts"]["Iron sites"], "hue_all": "element_pair", "hue_each": "element_pair"}]
+    ss.rep_items = [{"type": "contact", "show": ["All"], "measure": PRESETS["contacts"]["Iron sites"], "hue_all": "element_pair", "hue_each": "element_pair"}]
     ss.rep_auto = True
     ss.go_to = "Report"
 
@@ -133,6 +142,11 @@ def add_upload(name, text, cif):
     ss.uploads[name] = {"text": text, "cif": cif}
     if name not in ss.ls_structures:
         set_structures(ss.ls_structures + [name])
+
+
+def active_highlight():
+    # the residues to highlight, or "" when highlighting is switched off
+    return ss.get("highlight", "") if ss.get("hl_on", True) else ""
 
 
 def structure_link(s):

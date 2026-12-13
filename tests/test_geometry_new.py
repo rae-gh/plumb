@@ -10,6 +10,7 @@
 # 2026-12-12	ralcraft	One multi-match measure per request
 # 2026-12-12	ralcraft	dssp column
 # 2026-12-12	ralcraft	Imports use renamed packages (structure, geometry, space, density)
+# 2026-12-13	ralcraft	Alternates: rows per covers, never mixed; two amino acids at one position
 
 import math
 from make_fixtures import geometry_df as new_geometry
@@ -33,7 +34,8 @@ def test_rows_with_no_measure_are_dropped():
 
 def test_partial_occupancy_residues_measured():
     df = new_geometry("1ejg", ["tau"])
-    assert len(df) == 46
+    assert df.covers.str.contains("A").sum() == 46
+    assert len(df) > 46
 
 
 def test_next_residue_stays_in_chain():
@@ -53,7 +55,8 @@ def test_searches_cross_chains():
 
 def test_iron_found_by_element():
     df = new_geometry("6rk0", ["(FE):(N,O,S&1@i)[dis|1.5><3,aa|20]"])
-    assert len(df) == 2 and set(df.aa) == {"HEM"}
+    assert df.covers.str.contains("A").sum() == 2 and set(df.aa) == {"HEM"}
+    assert sorted(df.covers) == ["A", "A", "B", "B"]
     assert df["(FE):(N,O,S&1@i)[dis|1.5><3,aa|20]"].between(1.9, 2.1).all()
 
 
@@ -169,6 +172,28 @@ def test_altlocs_column_in_geometry():
     assert df[df.rid == 22].altlocs.iloc[0] == "A:PRO,B:SER,C:SER"
     assert df[df.rid == 1].altlocs.iloc[0] == "A:THR,B:THR"
     assert 0 < (df.altlocs == "").sum() < len(df)
+
+
+def test_alternates_never_mix():
+    from make_fixtures import atoms_df
+    atoms = atoms_df("1ejg")
+    covers = dict(zip(atoms.atomNo, atoms.covers))
+    df = new_geometry("1ejg", ["phi", "psi", "omega", "N:{O&2}[dis|2.5><3.5]"])
+    checked = 0
+    for col in [c for c in df.columns if c.startswith("info_")]:
+        for row_covers, info in zip(df.covers, df[col]):
+            if not isinstance(info, str) or info == "":
+                continue
+            for part in info.strip("()").split(")("):
+                assert set(row_covers) <= set(covers[int(part.split("|")[-1])])
+                checked += 1
+    assert checked > 0
+
+
+def test_two_amino_acids_at_one_position():
+    df = new_geometry("1ejg", ["tau"])
+    assert sorted(zip(df[df.rid == 22].aa, df[df.rid == 22].covers)) == [("PRO", "A"), ("SER", "B"), ("SER", "C")]
+    assert set(new_geometry("1ejg", ["N[aa|PRO]:CA"]).query("rid == 22").covers) == {"A"}
 
 
 def test_two_multi_match_measures_is_an_error():

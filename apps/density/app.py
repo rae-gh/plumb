@@ -3,12 +3,15 @@
 # 2026-12-12	ralcraft	FATHOM icon on the browser tab
 # 2026-12-12	ralcraft	No example codes in the empty structures box
 # 2026-12-12	ralcraft	Pages like PLUMB: Home, Structure choice, Slice, Projection, Citations, Help
+# 2026-12-13	ralcraft	Tooltips click-through so they never block buttons
 from pathlib import Path
 import streamlit as st
 from streamlit import session_state as ss
 from shared import state
 
 st.set_page_config(page_title="FATHOM", page_icon=str(Path(__file__).parent / "static" / "fathom_icon.png"), layout="wide")
+# tooltips let clicks through to the button underneath, so a tooltip never blocks the next button
+st.markdown('<style>div[data-baseweb="tooltip"], [data-testid="stTooltipContent"] { pointer-events: none; }</style>', unsafe_allow_html=True)
 state.init()
 
 home = st.Page("home.py", title="Home", default=True)

@@ -1,4 +1,5 @@
 # 2026-12-11	ralcraft	Model, altloc and residue variant choice for gemmi structures
+# 2026-12-13	ralcraft	covered_atoms: every alternate with the locations it covers
 
 import gemmi
 
@@ -61,6 +62,37 @@ def choose_position(variants, altloc="A"):
         aa = [r.name for r in variants if any(a.altloc == lt for a in r)][0]
         summary.append(f"{lt}:{aa}")
     return variants[chosen], atoms, "" if letter == NOALT else letter, ",".join(summary)
+
+
+def covered_atoms(variants, everything):
+    # every atom at one position with the alternate locations it covers:
+    # shared atoms cover everything; a residue's first letter also covers the letters it does not have
+    letters = sorted({a.altloc for r in variants for a in r if a.altloc != NOALT})
+    spare = everything - set(letters)
+    # at a position with two amino acids, shared atoms are kept once for each, covering only its letters
+    kinds = list(dict.fromkeys(r.name for r in variants))
+    out = []
+    for kind in kinds:
+        mine = [r for r in variants if r.name == kind]
+        if len(kinds) == 1:
+            covers = everything
+        else:
+            covers = frozenset(lt for lt in letters if any(a.altloc == lt for r in mine for a in r))
+            if letters and any(a.altloc == letters[0] for r in mine for a in r):
+                covers = covers | spare
+        names = set()
+        for r in mine + [r for r in variants if r.name != kind]:
+            for a in r:
+                if a.altloc == NOALT and a.name not in names:
+                    names.add(a.name)
+                    out.append((mine[0], a, covers))
+    for lt in letters:
+        r = [r for r in variants if any(a.altloc == lt for a in r)][0]
+        covers = frozenset([lt]) | (spare if lt == letters[0] else frozenset())
+        for a in r:
+            if a.altloc == lt:
+                out.append((r, a, covers))
+    return out
 
 
 def sequence_numbers(chosen):

@@ -13,33 +13,39 @@
 # 2026-12-13	ralcraft	Pauling et al. (1951) quote and footer citation
 # 2026-12-13	ralcraft	element_pair offered for contact map sections
 # 2026-12-13	ralcraft	Atom map sections: flat views, superposed onto the first structure
+# 2026-12-13	ralcraft	covers hue; report redone when the locations change
+# 2026-12-13	ralcraft	Report made by plumb.report: PDF and interactive HTML
+# 2026-12-13	ralcraft	Report uses the sidebar's Highlight
 import streamlit as st
 from streamlit import session_state as ss
 from shared import config as cfg
 from shared import header as hd
 from shared import state
-from shared import report_pdf as rp
 import shared.dataframe_maker as dm
-import shared.geo_plotter as gp
 import shared.search_builder as sb
 import shared.measure_picker as mp
-from plumb.geometry import maker as gg
-from plumb.structure.align import superpose, reference_distances
+from plumb.report.data import make_sections, EH_2006_median
+from plumb.report.figures import section_figures
+from plumb.report.pdf import make_pdf
+from plumb.report.html import make_html
 
 st.set_page_config(page_title="PLUMB", page_icon=cfg.STATIC + "plumcrop.png", layout="wide")
 hd.header("Report")
 cfg.init()
 
 NONE = "None"
-KINDS = [NONE, "Ramachandran", "Engh & Huber", "Correlation", "Contact map", "Atom map"]
-ATOM_HUES = ["element", "ca_dist", "atom_dist", "aa", "chain", "pdb_code", "bfactor", "occupancy", "altlocs", "rid"]
+# the name on the page, and the library's report type
+TYPES = {"Ramachandran": "ramachandran", "Engh & Huber": "engh_huber", "Correlation": "correlation", "Contact map": "contact", "Atom map": "atom_map"}
+NAMES = {t: n for n, t in TYPES.items()}
+KINDS = [NONE] + list(TYPES)
+ATOM_HUES = ["element", "ca_dist", "atom_dist", "aa", "chain", "pdb_code", "bfactor", "occupancy", "altlocs", "covers", "rid"]
 ATOM_VIEWS = ["xy", "yz", "zx"]
-CONTACT_HUES = ["distance", "pdb_code", "aa", "element", "element_from", "element_pair", "chain", "dssp", "altlocs", "resolution", "bf_distance"]
-BASE_COLS = ["pdb_code", "resolution", "aa", "altlocs", "dssp", "chain", "rid"]
+CONTACT_HUES = ["distance", "pdb_code", "aa", "element", "element_from", "element_pair", "chain", "dssp", "altlocs", "covers", "resolution", "bf_distance"]
+BASE_COLS = ["pdb_code", "resolution", "aa", "altlocs", "covers", "dssp", "chain", "rid"]
 PER_MEASURE = ["motif_", "occ_", "bf_", "rid2_", "rid3_", "rid4_"]
 SHOW = ["All", "Each"]
 VIEWER_HEIGHT = 900
-EH_GEOS = list(rp.EH_2006_median)
+EH_GEOS = list(EH_2006_median)
 if "rep_items" not in ss:
     ss.rep_items = []
 
@@ -53,23 +59,24 @@ footer = st.container()
 
 
 def describe(item):
-    text = f"**{item['kind']}**, {' and '.join(s.lower() for s in item['show'])}"
-    if item["kind"] == "Engh & Huber":
+    kind = item["type"]
+    text = f"**{NAMES[kind]}**, {' and '.join(s.lower() for s in item['show'])}"
+    if kind == "engh_huber":
         text += ": " + ", ".join(item["measures"])
-    if item["kind"] == "Atom map":
+    if kind == "atom_map":
         hues = [f"{s.lower()} by {item['hue_' + s.lower()]}" for s in item["show"]]
         return text + f": views {', '.join(item['views'])}, hue " + " and ".join(hues)
-    if item["kind"] == "Contact map":
+    if kind == "contact":
         hues = [f"{s.lower()} by {item['hue_' + s.lower()]}" for s in item["show"]]
         return text + f": {item['measure']}, hue " + " and ".join(hues)
-    if item["kind"] == "Correlation":
+    if kind == "correlation":
         hues = [f"{s.lower()} by {item['hue_' + s.lower()]}" for s in item["show"]]
         text += f": {item['x']} against {item['y']}, hue " + " and ".join(hues)
     return text
 
 
 def add_item():
-    item = {"kind": ss.rep_add, "show": list(ss.rep_new_show)}
+    item = {"type": TYPES[ss.rep_add], "show": list(ss.rep_new_show)}
     if ss.rep_add == "Engh & Huber":
         item["measures"] = list(ss.rep_new_measures)
     if ss.rep_add == "Atom map":
@@ -96,59 +103,25 @@ def remove_item(i):
     ss.rep_items = ss.rep_items[:i] + ss.rep_items[i + 1:]
 
 
-def partner_filtered(df, geo):
-    off = ss.get("chain_off", set())
-    df = df.dropna(subset=[geo])
-    if len(off) == 0:
-        return df
-    partner = [f"{p} {gp.info_chain(i, 1)}" for p, i in zip(df["pdb_code"], df[f"info_{geo}"])]
-    return df[[c not in off for c in partner]]
+def current_settings(structures):
+    # the sidebar's structures, chains and locations with these contents, in the library's settings format
+    return {"plumb_settings": 1,
+            "structures": {"Current": {"codes": list(structures), "chains_off": sorted(ss.chain_off), "locations_off": sorted(ss.loc_off),
+                                       "highlight": state.active_highlight()}},
+            "reports": [{"name": "PLUMB report", "structures": "Current", "items": list(ss.rep_items)}]}
 
 
-def atom_table(gm):
-    # as Atom Map: superposed onto the first structure, without unmatched chains, waters, ligands, ions or hydrogens
-    df = dm.chain_filtered(gm.calculateData().rename(columns={"pdbCode": "pdb_code"}))
-    ref = None
-    if df.pdb_code.nunique() > 1:
-        ref = str(df.pdb_code.iloc[0])
-        aligned, summary = superpose(df.rename(columns={"atom": "atom_name"}), ref)
-        df = reference_distances(aligned, ref).rename(columns={"atom_name": "atom"})
-        df = df[(df.pdb_code == ref) | df.ref_chain.notna()]
-    df = df[df["aa"].isin(gp.AAS)]
-    df = df[~df["element"].astype(str).str.upper().isin(["H", "D"])]
-    return df, ref
-
-
-def make_pdf(structures):
+def make_report(structures):
     pobjs = dm.load_pdbs(structures)
     if len(pobjs) == 0:
         st.error(dm.NONE_LOADED)
-        return None
-    geos = []
-    for item in ss.rep_items:
-        if item["kind"] == "Ramachandran":
-            geos += list(rp.RAMA)
-        elif item["kind"] in ["Engh & Huber", "Correlation"]:
-            geos += item["measures"]
-    geos = list(dict.fromkeys(geos))
-    gm = gg.GeometryMaker(pobjs)
-    df = dm.chain_filtered(gm.calculateGeometry(geos)) if len(geos) > 0 else None
-    sections = []
-    for item in ss.rep_items:
-        if item["kind"] == "Ramachandran":
-            sections.append(("Ramachandran", df, {"show": item["show"]}))
-        elif item["kind"] == "Contact map":
-            df_ct = dm.chain_filtered(gm.calculateGeometry([item["measure"]]))
-            sections.append((f"Contact map: {item['measure']}", partner_filtered(df_ct, item["measure"]), item))
-        elif item["kind"] == "Atom map":
-            atoms, ref = atom_table(gm)
-            sections.append((f"Atom map: {', '.join(item['views'])}", atoms, dict(item, ref=ref)))
-        elif item["kind"] == "Correlation":
-            sections.append((f"Correlation: {item['x']} against {item['y']}", df, item))
-        else:
-            for m in item["measures"]:
-                sections.append((f"Engh & Huber: {m}", df, {"show": item["show"], "measure": m}))
-    return rp.make_report([p.pdb_code for p in pobjs], sections, hd.build_stamp())
+        return None, None
+    settings = current_settings(structures)
+    codes, sections = make_sections(settings, settings["reports"][0], pobjs=pobjs)
+    stamp = hd.build_stamp()
+    pdf = make_pdf(codes, sections, stamp)
+    html = make_html(codes, section_figures(sections), stamp)
+    return pdf, html
 
 
 structures = state.structures()
@@ -218,9 +191,10 @@ with add_box:
         add_slot.button("Add to report", type="primary", on_click=add_item, disabled=not ok)
 
 # results belong to one set of structures, contents and chains
-key = " ".join(structures) + "|" + repr(ss.rep_items) + "|" + " ".join(sorted(ss.get("chain_off", set())))
+key = " ".join(structures) + "|" + repr(ss.rep_items) + "|" + repr(dm.view_key())
 if ss.get("rep_key") != key:
     ss.rep_pdf = None
+    ss.rep_html = None
     ss.rep_key = key
 
 # MAKE ###############################################
@@ -229,9 +203,12 @@ with make_box:
     auto = ss.pop("rep_auto", False)
     if st.button("Make report", type="primary", disabled=len(ss.rep_items) == 0) or (auto and len(ss.rep_items) > 0):
         with st.spinner("Making the report..."):
-            ss.rep_pdf = make_pdf(structures)
+            ss.rep_pdf, ss.rep_html = make_report(structures)
     if ss.get("rep_pdf") is not None:
-        st.download_button("Download PDF", ss.rep_pdf, file_name="plumb_report.pdf", mime="application/pdf")
+        cols = st.columns([1, 1, 4])
+        cols[0].download_button("Download PDF", ss.rep_pdf, file_name="plumb_report.pdf", mime="application/pdf", width="stretch")
+        cols[1].download_button("Download HTML", ss.rep_html, file_name="plumb_report.html", mime="text/html", width="stretch",
+                                help="Interactive figures in one file; opens in any browser, offline")
         try:
             st.pdf(ss.rep_pdf, height=VIEWER_HEIGHT)
         except Exception:

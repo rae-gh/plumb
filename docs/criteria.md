@@ -134,12 +134,13 @@ Where criteria apply:
 
 ## How the results are put together
 
-**One row per residue,** with one column per measure, plus the residue's structure, chain, amino acid, number and insertion code, its alternate positions (`altlocs`, such as `A:PRO,B:SER`, empty if it has only one), its secondary structure (`dssp`: `H` helix, `E` strand, `-` other, from a simplified DSSP, PyDSSP by Shintaro Minami; empty for ligands, waters and residues missing a backbone atom), and for each measure the atoms used (`info_`), their average B-factor (`bf_`; pLDDT for AlphaFold models) and average occupancy (`occ_`).
+**One row per residue,** with one column per measure, plus the residue's structure, chain, amino acid, number and insertion code, its alternate positions (`altlocs`, such as `A:PRO,B:SER`, empty if it has only one), the alternate positions the row covers (`covers`, such as `B` or `ABC`, empty if the structure has none), its secondary structure (`dssp`: `H` helix, `E` strand, `-` other, from a simplified DSSP, PyDSSP by Shintaro Minami; empty for ligands, waters and residues missing a backbone atom), and for each measure the atoms used (`info_`), their average B-factor (`bf_`; pLDDT for AlphaFold models) and average occupancy (`occ_`).
 
 **More than one row per residue** when the line allows it:
 
 - `@i` gives a row for every match.
 - A first atom given as an element, such as `(N)`, gives a row for every nitrogen in the residue.
+- A residue with alternate positions gives a row for each position its atoms differ in, labelled by `covers`.
 
 **Several measures together** keep every residue that has at least one of them; a measure that cannot be calculated is left empty. Adding `N:{O&2}[dis|2.5><3.5]` to phi keeps the residues without a hydrogen bond, with that column empty. Residues with no measure at all are left out, so `N[aa|PRO]:CA` still gives prolines only. In the library, `calculateGeometry(measures, complete=True)` keeps only residues that have every measure. If one measure gives several rows for a residue, the other measures are repeated on each. Only one measure in a request can give several rows: one with `@i`, or whose first atom is a list or an element such as `{O,N}` or `(N)`. Asking for two stops with an error; calculate them separately, or chain them into one measure.
 
@@ -147,7 +148,7 @@ Where criteria apply:
 
 - **Format:** mmCIF by default. PDB-format files can be uploaded or read with `fmt="pdb"`.
 - **Models:** model 1. In the library, `model=` chooses another.
-- **Alternate positions:** position A, with the atoms shared by every position. A residue without A uses the first letter it has. In the library, `altloc=` chooses another letter. The `altlocs` column of the atom table lists what each residue had, such as `A:PRO,B:SER`.
+- **Alternate positions:** all of them. Each atom covers the positions it stands for: a shared atom covers every letter in the structure, a lettered atom its own letter, and a residue's first letter also the letters that residue lacks. A measure only joins atoms whose covers overlap, so an A atom is never joined to a B atom, and its row's `covers` column gives the positions it holds for. In the app, the Locations popup filters rows by these letters. `res.atoms` keeps a single position per residue (A, or the residue's first letter; `altloc=` chooses another) for DSSP and superposition. The `altlocs` column lists what each residue had, such as `A:PRO,B:SER`.
 - **Two residue types at one position:** the one with the chosen letter is used; otherwise the first in the file.
 - **Occupancy:** atoms are used whatever their occupancy. The `occ_` columns give it, and the `occ` criterion selects on it.
 - **Insertion codes:** residues such as 52A are included. `rid` stays the number, 52, and the `icode` column gives the letter.

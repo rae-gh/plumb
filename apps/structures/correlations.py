@@ -5,6 +5,7 @@
 # 2026-12-12	ralcraft	Superposition moved to Atom Map; ca_dist and atom_dist kept here
 # 2026-12-12	ralcraft	Caption: chains paired by matching residues
 # 2026-12-13	ralcraft	Measure picker moved to shared/measure_picker.py
+# 2026-12-13	ralcraft	Superposition redone when the locations change
 import streamlit as st
 from streamlit import session_state as ss
 from shared import config as cfg
@@ -64,7 +65,7 @@ with diff_box:
     else:
         codes = list(dict.fromkeys(df["pdb_code"]))
         ref = ss.get("atom_ref") if ss.get("atom_ref") in codes else codes[0]
-        align_key = (key, ref, tuple(sorted(ss.get("chain_off", set()))))
+        align_key = (key, ref, dm.view_key())
         if ss.get("corr_align_key") != align_key:
             with st.spinner("Superposing..."):
                 atoms = dm.chain_filtered(atom_table(dm.load_pdbs(structures)))
